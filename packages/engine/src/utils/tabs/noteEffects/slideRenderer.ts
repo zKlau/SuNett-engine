@@ -9,7 +9,11 @@ import {
   noteCurveDirection,
   noteEdgeX,
 } from "./effectLayout";
-import { createEffectGroup, createEffectPath } from "./effectSvg";
+import {
+  createEffectGroup,
+  createEffectPath,
+  createSlurPath,
+} from "./effectSvg";
 
 const INCOMING_SLIDES = new Set(["IntoFromAbove", "IntoFromBelow"]);
 const OUTGOING_SLIDES = new Set(["OutDownwards", "OutUpWards"]);
@@ -60,7 +64,6 @@ export function renderLegatoSlideSlurs(request: NoteEffectsRenderRequest) {
       return;
     }
 
-    const middleX = (start.x + end.x) / 2;
     const curveY =
       direction < 0
         ? Math.min(start.y, end.y) - constants.NOTE_EFFECT_SLUR_HEIGHT
@@ -72,11 +75,7 @@ export function renderLegatoSlideSlurs(request: NoteEffectsRenderRequest) {
     };
     const group = createEffectGroup(state, "legato-slide");
     group.setAttribute("data-target-beat", `${targetBeat.beatIndex}`);
-    group.append(
-      createEffectPath(
-        `M ${start.x} ${start.y} Q ${middleX} ${curveY} ${end.x} ${end.y}`,
-      ),
-    );
+    group.append(createSlurPath(start, end, curveY));
     request.parent.append(group);
   });
 }

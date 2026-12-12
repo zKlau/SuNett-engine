@@ -4,4 +4,5 @@ export type MeasureContext = {
   measure: Measure;
   header?: MeasureHeader;
   index: number;
+  trackMeasures?: Measure[];
 };

@@ -32,6 +32,8 @@ export type ThemeFonts = {
 export type ThemeOpacity = {
   string?: number | string;
   barline?: number | string;
+  /** Note techniques such as bends, slides, ties and their labels. */
+  effect?: number | string;
   /** Fill opacity of selection overlays, kept translucent so overlaps blend. */
   selection?: number | string;
 };
@@ -113,6 +115,7 @@ const FONT_VARIABLES: Record<keyof ThemeFonts, ThemeVariable> = {
 const OPACITY_VARIABLES: Record<keyof ThemeOpacity, ThemeVariable> = {
   string: ThemeVariables.STRING_OPACITY,
   barline: ThemeVariables.BARLINE_OPACITY,
+  effect: ThemeVariables.EFFECT_OPACITY,
   selection: ThemeVariables.SELECTION_OPACITY,
 };
 

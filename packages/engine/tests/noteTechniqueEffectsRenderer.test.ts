@@ -30,12 +30,12 @@ function makeBendBeat(
   const note = makeNote({ kind: noteKind, value: 3 });
   note.effect.bend = {
     kind,
-    value: Math.max(...pitches) * 2,
+    value: pitches.length ? Math.max(...pitches.map(Math.abs)) * 2 : 100,
     semitone_length: 1,
     max_position: 12,
     max_value: 12,
     points: pitches.map((value, index) => ({
-      position: index * 6,
+      position: (index * 12) / Math.max(1, pitches.length - 1),
       value,
       vibrato: false,
     })),
@@ -44,6 +44,163 @@ function makeBendBeat(
 }
 
 describe("note technique effects", () => {
+  it("applies opacity once to the whole technique layer without dimming the fret", () => {
+    const parent = makeParent();
+    const beat = makeBendBeat("Bend", [0, 4, 4]);
+    beat.notes[0].effect.slides = ["IntoFromBelow"];
+    renderMeasureNotes({
+      parent,
+      measure: makeMeasureFromVoices([[beat]]),
+      measureIndex: 0,
+      beatLayouts: [makeBeatLayout()],
+      bounds: makeBounds(),
+      stringCount: 6,
+      config: makeNoteConfig(),
+      metrics: makeNoteMetrics(),
+    });
+
+    const layers = parent.querySelectorAll("[opacity]");
+    expect(layers).toHaveLength(1);
+    expect(layers[0].getAttribute("opacity")).toBe(
+      "var(--sunett-effect-opacity, 0.85)",
+    );
+    expect(layers[0].querySelector('[data-effect="bend"]')).not.toBeNull();
+    expect(layers[0].querySelector('[data-effect="slide"]')).not.toBeNull();
+    expect(
+      parent.querySelector(".tab-note-text")!.closest("[opacity]"),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["Bend", [0, 4, 4], "↑"],
+    ["Bend", [0, 0, 1, 3, 4], "↑"],
+    ["Bend", [0, 2, 2, 4], "↑↑"],
+    ["BendRelease", [0, 4, 4, 0, 0], "↑↓"],
+    ["BendRelease", [0, 2, 2, 0, 0], "↑↓"],
+    ["BendReleaseBend", [0, 4, 4, 0, 4, 4], "↑↓↑"],
+    ["BendRelease", [], "↑↓"],
+    ["Dip", [0, -2, -2, 0], "↓↑"],
+  ] as const)("engraves %s %j without hold tails", (kind, pitches, arrows) => {
+    const parent = makeParent();
+    const beat = makeBendBeat(kind, [...pitches]);
+    const points = beat.notes[0].effect.bend!.points;
+    const original = JSON.stringify(points);
+    renderMeasureNotes({
+      parent,
+      measure: makeMeasureFromVoices([
+        [beat, makeBeat({ notes: [makeNote()] })],
+      ]),
+      measureIndex: 0,
+      beatLayouts: [
+        makeBeatLayout({ x: 50, width: 120 }),
+        makeBeatLayout({ beatIndex: 1, x: 130, width: 40 }),
+      ],
+      bounds: makeBounds(),
+      stringCount: 6,
+      config: makeNoteConfig(),
+      metrics: makeNoteMetrics(),
+    });
+    const paths = parent.querySelectorAll('[data-effect="bend"] path');
+    expect(paths).toHaveLength(arrows.length + 1);
+    const d = paths[0].getAttribute("d")!;
+    expect(d).not.toContain(" L ");
+    const segments = d.split(" Z ").map((s) => s.split(" ").map(Number));
+    expect(segments).toHaveLength(arrows.length);
+    segments.forEach((segment, i) => {
+      expect(segment[8] - segment[1]).toBeGreaterThan(10);
+      if (i) {
+        expect(segment[1]).toBeGreaterThan(segments[i - 1][8]);
+        expect(segment[2]).toBeCloseTo(segments[i - 1][9]);
+      }
+      const arrow =
+        arrows[i] === "↓"
+          ? BravuraNotationGlyphs.BEND_ARROW_DOWN
+          : BravuraNotationGlyphs.BEND_ARROW_UP;
+      expect(paths[i + 1].getAttribute("d")).toBe(arrow.path);
+    });
+    expect(JSON.stringify(points)).toBe(original);
+  });
+
+  it("does not attack a held pitch again on a tie before its release", () => {
+    const parent = makeParent();
+    renderMeasureNotes({
+      parent,
+      measure: makeMeasureFromVoices([
+        [
+          makeBendBeat("Bend", [0, 2, 4]),
+          makeBendBeat("Bend", [4, 4, 4], "Tie"),
+          makeBendBeat("ReleaseUp", [4, 4, 0], "Tie"),
+        ],
+      ]),
+      measureIndex: 0,
+      beatLayouts: [50, 180, 310].map((x, beatIndex) =>
+        makeBeatLayout({ x, beatIndex }),
+      ),
+      bounds: makeBounds({ width: 400 }),
+      stringCount: 6,
+      config: makeNoteConfig(),
+      metrics: makeNoteMetrics(),
+    });
+    const bends = parent.querySelectorAll('[data-effect="bend"]');
+    expect(Array.from(bends, (b) => b.getAttribute("data-beat-index"))).toEqual(
+      ["0", "2"],
+    );
+    expect(parent.querySelectorAll('[data-effect="bend"] text')).toHaveLength(
+      1,
+    );
+    const arrows = Array.from(bends, (b) =>
+      b.querySelectorAll("path")[1].getAttribute("d"),
+    );
+    expect(arrows).toEqual([
+      BravuraNotationGlyphs.BEND_ARROW_UP.path,
+      BravuraNotationGlyphs.BEND_ARROW_DOWN.path,
+    ]);
+    expect(parent.querySelectorAll('[data-effect="bend"] path')).toHaveLength(
+      4,
+    );
+  });
+
+  it.each([false, true])(
+    "separates adjacent bend labels and arrows (inverted %s)",
+    (invertStrings) => {
+      const parent = makeParent();
+      const beats = [
+        makeBeat({
+          notes: [1, 2].map((string) => ({
+            ...makeBendBeat("Bend", [0, string, string]).notes[0],
+            string,
+          })),
+        }),
+      ];
+      renderMeasureNotes({
+        parent,
+        measure: makeMeasureFromVoices([beats]),
+        measureIndex: 0,
+        beatLayouts: [makeBeatLayout({ x: 100, width: 180 })],
+        bounds: makeBounds({ width: 200, stringSpacing: 16 }),
+        stringCount: 6,
+        invertStrings,
+        config: makeNoteConfig(),
+        metrics: makeNoteMetrics(),
+      });
+      const labels = parent.querySelectorAll('[data-effect="bend"] text');
+      expect(Array.from(labels, (label) => label.textContent)).toEqual([
+        "1/4",
+        "1/2",
+      ]);
+      const [upper, lower] = Array.from(labels, (label) => ({
+        x: Number(label.getAttribute("x")),
+        y: Number(label.getAttribute("y")),
+        width:
+          Number(label.getAttribute("font-size")) *
+          label.textContent!.length *
+          constants.NOTE_GLYPH_WIDTH_RATIO,
+      })).sort((a, b) => a.y - b.y);
+      expect(upper.x + upper.width / 2).toBeLessThan(lower.x - lower.width / 2);
+      expect(lower.x + lower.width / 2).toBeLessThan(200);
+    },
+  );
+
   it("wraps ghost-note fret values in parentheses", () => {
     const measure = makeMeasureFromVoices([
       [
@@ -183,6 +340,41 @@ describe("note technique effects", () => {
     },
   );
 
+  it("keeps vibrato above an unlabeled partial release on a tie", () => {
+    const parent = makeParent();
+    const release = makeBendBeat("ReleaseUp", [4, 3, 2], "Tie");
+    release.notes[0].string = 1;
+    release.notes[0].effect.vibrato = true;
+    renderMeasureNotes({
+      parent,
+      measure: makeMeasureFromVoices([[release]]),
+      measureIndex: 1,
+      beatLayouts: [makeBeatLayout({ x: 70, width: 180 })],
+      bounds: makeBounds({ stringSpacing: 18 }),
+      stringCount: 6,
+      config: makeNoteConfig(),
+      metrics: makeNoteMetrics(),
+    });
+
+    const bend = parent.querySelector('[data-effect="bend"]')!;
+    expect(bend.querySelector("text")).toBeNull();
+    const releaseTop = Number(
+      bend.querySelector("path")!.getAttribute("d")!.split(" ")[2],
+    );
+    const shake = parent.querySelector('[data-effect="vibrato"] path')!;
+    const translateY = Number(
+      shake.getAttribute("transform")!.match(/translate\([^ ]+ ([^)]+)\)/)![1],
+    );
+    const glyph = BravuraNotationGlyphs.GUITAR_SHAKE;
+    const bottom =
+      translateY +
+      (glyph.height / 2 - glyph.centerY) *
+        constants.NOTE_EFFECT_GUITAR_SHAKE_SCALE;
+    expect(releaseTop - bottom).toBeGreaterThanOrEqual(
+      constants.MEASURE_NOTATION_CLEARANCE,
+    );
+  });
+
   it("omits linked techniques when no following note exists", () => {
     const note = makeNote({
       effect: {
@@ -303,7 +495,7 @@ describe("note technique effects", () => {
     expect(Number(bendPath[2])).toBeCloseTo(
       Number(background.getAttribute("y")) - constants.NOTE_EFFECT_NOTE_GAP,
     );
-    expect(Number(bendPath[2]) - Number(bendPath[bendPath.length - 1])).toBe(
+    expect(Number(bendPath[2]) - Number(bendPath[9])).toBe(
       constants.NOTE_EFFECT_BEND_HEIGHT,
     );
     expect(paths[1].getAttribute("d")).toBe(
@@ -348,9 +540,23 @@ describe("note technique effects", () => {
       const effect = parent.querySelector(".tab-note-effect--bend")!;
       expect(effect.querySelector("text")!.textContent).toBe(label);
       const path = effect.querySelector("path")!.getAttribute("d")!;
-      expect(path.match(/ C /g)).toHaveLength(1);
-      const coordinates = path.split(" ");
-      expect(coordinates[6]).toBe(coordinates[8]);
+      expect(path.match(/ C /g)).toHaveLength(2);
+      expect(path.endsWith(" Z")).toBe(true);
+      const coordinates = path.split(" ").map(Number);
+      expect(coordinates.slice(15, 17)).toEqual(coordinates.slice(1, 3));
+      // The two sides share the pitch endpoints and straddle the original
+      // horizontal and vertical controls.
+      expect(coordinates[5]).toBeGreaterThan(coordinates[14]);
+      expect(coordinates[6]).toBeGreaterThan(coordinates[11]);
+      expect((coordinates[5] + coordinates[14]) / 2).toBeCloseTo(
+        coordinates[2],
+      );
+      expect((coordinates[6] + coordinates[11]) / 2).toBeCloseTo(
+        coordinates[8],
+      );
+      expect(effect.querySelector("path")!.getAttribute("fill")).toContain(
+        "--sunett-color-note-fg",
+      );
       expect(effect.querySelectorAll("path")).toHaveLength(2);
     },
   );
@@ -435,11 +641,16 @@ describe("note technique effects", () => {
         BravuraNotationGlyphs.BEND_ARROW_DOWN.path,
       );
       const path = curve.getAttribute("d")!;
-      expect(path.match(/ C /g)).toHaveLength(2);
-      const coordinates = path.split(" ");
+      expect(path.match(/ C /g)).toHaveLength(4);
+      const [coordinates, release] = path
+        .split(" Z ")
+        .map((segment) => segment.split(" ").map(Number));
       expect(Number(coordinates[1])).toBeGreaterThan(originX);
       expect(Number(coordinates[1])).toBeLessThan(releaseX);
-      expect(Number(coordinates.at(-1))).toBeCloseTo(Number(coordinates[2]));
+      expect(release[1]).toBeGreaterThan(coordinates[8]);
+      expect(release[2]).toBeCloseTo(coordinates[9]);
+      expect(release[9]).toBeCloseTo(coordinates[2]);
+      expect(release[6]).toBeLessThan(release[11]);
       const downArrowLeft = Number(
         down.getAttribute("transform")!.split("(")[1].split(" ")[0],
       );
@@ -509,7 +720,7 @@ describe("note technique effects", () => {
     expect(fall.querySelector("text")).toBeNull();
   });
 
-  it("keeps an inherited bend without a release and fits its label at the right edge", () => {
+  it("keeps a held bend on its attack and fits its label at the right edge", () => {
     const parent = makeParent();
     const bounds = makeBounds({ width: 180 });
     const metrics = makeNoteMetrics();
@@ -523,8 +734,8 @@ describe("note technique effects", () => {
       ]),
       measureIndex: 0,
       beatLayouts: [
-        makeBeatLayout({ x: 50, width: 90 }),
-        makeBeatLayout({ beatIndex: 1, x: 140, width: 60 }),
+        makeBeatLayout({ x: 115, width: 90 }),
+        makeBeatLayout({ beatIndex: 1, x: 165, width: 10 }),
       ],
       bounds,
       stringCount: 6,
@@ -533,7 +744,7 @@ describe("note technique effects", () => {
     });
 
     const bend = parent.querySelector('[data-effect="bend"]')!;
-    expect(bend.getAttribute("data-beat-index")).toBe("1");
+    expect(bend.getAttribute("data-beat-index")).toBe("0");
     const paths = bend.querySelectorAll("path");
     expect(paths).toHaveLength(2);
     expect(paths[1].getAttribute("d")).toBe(

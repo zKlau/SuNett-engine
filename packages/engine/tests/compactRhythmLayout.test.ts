@@ -232,7 +232,8 @@ describe("compact rhythm layout", () => {
       expect(bendTop - vibratoBottom).toBeGreaterThanOrEqual(8);
       const path = measures[1].querySelector('[data-effect="bend"] path')!;
       const coordinates = path.getAttribute("d")!.split(" ");
-      expect(Number(coordinates[2]) - Number(coordinates.at(-1))).toBe(32);
+      // The first cubic ends at the arrow. The return edge closes the taper.
+      expect(Number(coordinates[2]) - Number(coordinates[9])).toBe(32);
       renderer.dispose();
     },
   );

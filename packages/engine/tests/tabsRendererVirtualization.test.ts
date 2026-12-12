@@ -106,6 +106,44 @@ describe("TabsRenderer virtualization", () => {
     expect(bottom.length).toBeLessThan(MEASURE_COUNT);
   });
 
+  it("remounts incoming ties with the source frets when the source row is gone", () => {
+    const svg = setupSvg();
+    let top = 0;
+    stubRect(svg, () => top);
+    const measures = Array.from({ length: 10 }, (_, index) =>
+      makeMeasureFromVoices([
+        [
+          makeBeat({
+            notes: [
+              makeNote({
+                string: 1,
+                value: index === 0 ? 17 : 0,
+                kind: index === 0 ? "Normal" : "Tie",
+              }),
+            ],
+          }),
+        ],
+      ]),
+    );
+    const renderer = new TabsRenderer(makeSong([makeTrack(6, measures)]));
+    renderer.generateMeasures(0, { measuresPerRow: 1, overscanRows: 0 });
+    const row = '[measure-index="1"]';
+    const y = Number(svg.querySelector(row)!.getAttribute("y"));
+    const path = () =>
+      svg.querySelector(`${row} .tab-note-effect--tie path`)!.getAttribute("d");
+    const incoming = path();
+    const original = svg.querySelector(row);
+    top = -y - 1;
+    window.dispatchEvent(new Event("scroll"));
+    expect(renderedIndices(svg)[0]).toBe(1);
+    expect(svg.querySelector(row)).not.toBe(original);
+    expect(svg.querySelector(`${row} .tab-note-text`)?.textContent).toBe(
+      "(17)",
+    );
+    expect(path()).toBe(incoming);
+    renderer.dispose();
+  });
+
   it("uses the scaled score bounds when the SVG viewport has vertical margins", () => {
     const svg = setupSvg();
     stubRect(svg, () => -1200);

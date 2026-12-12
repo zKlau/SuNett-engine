@@ -26,7 +26,7 @@ describe("defineTheme", () => {
         labelFamily: "system-ui",
         labelSize: 13,
       },
-      opacity: { string: 0.7, barline: 0.9 },
+      opacity: { string: 0.7, barline: 0.9, effect: 0.8 },
       lines: { stringWidth: 2 },
     });
 
@@ -44,6 +44,7 @@ describe("defineTheme", () => {
       "--sunett-font-label-size": "13px",
       "--sunett-string-opacity": "0.7",
       "--sunett-barline-opacity": "0.9",
+      "--sunett-effect-opacity": "0.8",
       "--sunett-string-width": "2",
     });
   });

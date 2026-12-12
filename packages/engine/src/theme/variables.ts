@@ -15,6 +15,7 @@ export const ThemeVariables = {
   FONT_LABEL_SIZE: "--sunett-font-label-size",
   STRING_OPACITY: "--sunett-string-opacity",
   BARLINE_OPACITY: "--sunett-barline-opacity",
+  EFFECT_OPACITY: "--sunett-effect-opacity",
   SELECTION_OPACITY: "--sunett-selection-opacity",
   STRING_WIDTH: "--sunett-string-width",
 } as const;
@@ -42,6 +43,7 @@ const ThemeVariableFallbacks: Record<ThemeVariable, string> = {
   [ThemeVariables.FONT_LABEL_SIZE]: "11px",
   [ThemeVariables.STRING_OPACITY]: "0.35",
   [ThemeVariables.BARLINE_OPACITY]: "0.68",
+  [ThemeVariables.EFFECT_OPACITY]: "0.85",
   [ThemeVariables.SELECTION_OPACITY]: "0.25",
   [ThemeVariables.STRING_WIDTH]: "1",
 };

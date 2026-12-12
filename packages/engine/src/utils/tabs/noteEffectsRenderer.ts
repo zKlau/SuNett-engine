@@ -1,7 +1,9 @@
+import { ThemeVariables, themeVar } from "../../theme/variables";
 import type {
   EffectRenderState,
   NoteEffectsRenderRequest,
 } from "../../types/UI/noteEffectsRender";
+import { createSvgElement } from "./svg";
 import {
   findNextNote,
   findPreviousMeasureNote,
@@ -12,6 +14,7 @@ import {
   renderBeatVibrato,
 } from "./noteEffects/beatTechniqueRenderer";
 import { renderBend } from "./noteEffects/bendRenderer";
+import { layoutBends } from "./noteEffects/bendLayout";
 import {
   renderHammer,
   renderHammerPhrases,
@@ -25,6 +28,17 @@ import { renderTechniqueSpans } from "./noteEffects/techniqueSpanRenderer";
 import { renderOutgoingRowTies, renderTie } from "./noteEffects/tieRenderer";
 
 export function renderNoteEffects(request: NoteEffectsRenderRequest) {
+  const layer = createSvgElement("g");
+  layer.setAttribute("class", `${request.classPrefix}-effects`);
+  layer.setAttribute("opacity", themeVar(ThemeVariables.EFFECT_OPACITY));
+  renderEffectsIntoLayer({ ...request, parent: layer });
+  if (layer.hasChildNodes()) {
+    request.parent.append(layer);
+  }
+}
+
+function renderEffectsIntoLayer(request: NoteEffectsRenderRequest) {
+  layoutBends(request);
   renderTechniqueSpans(request);
   renderBeatStaccato(request);
   renderLegatoSlideSlurs(request);
@@ -48,12 +62,12 @@ export function renderNoteEffects(request: NoteEffectsRenderRequest) {
     if (!phraseHammerSources.has(entry)) {
       renderHammer(state, request.notes);
     }
-    renderTie(state, previous, request.measureStartX);
+    renderTie(state, previous, request);
     const bendOrigin =
       entry.context.note.kind === "Tie" && previous?.deferBend
         ? previous
         : undefined;
-    renderBend(state, request.measureEndX, bendOrigin);
+    renderBend(state, bendOrigin);
     renderNoteSymbols(state);
     renderSlides(state, request);
   });

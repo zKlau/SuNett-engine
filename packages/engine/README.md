@@ -317,6 +317,7 @@ Or set the variables in your own CSS:
 | `--sunett-font-label-size` | `fonts.labelSize`   | `11px`                    |
 | `--sunett-string-opacity`  | `opacity.string`    | `0.35`                    |
 | `--sunett-barline-opacity` | `opacity.barline`   | `0.68`                    |
+| `--sunett-effect-opacity`  | `opacity.effect`    | `0.85`                    |
 | `--sunett-string-width`    | `lines.stringWidth` | `1`                       |
 
 `sizing` fields (`noteFontSize`, `stringSpacing`, `rowSpacing`, and their clamps) feed layout math, so they are numeric and work from `defineTheme` only, never a preset CSS file. An explicit `TabRendererOptions` value (`notes.fontSize`, `stringSpacing`) outranks a theme's `sizing`.
