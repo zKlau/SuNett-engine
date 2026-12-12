@@ -1,6 +1,7 @@
 import { TabsRendererConstants as constants } from "../../../constants/tabRendererConstants";
 import { ThemeVariables, themeVar } from "../../../theme/variables";
 import type { EffectRenderState } from "../../../types/UI/noteEffectsRender";
+import type { Point } from "../../../types/UI/point";
 import { createSvgElement } from "../svg";
 
 export function createEffectGroup(
@@ -67,6 +68,26 @@ export function createEffectPath(data: string): SVGPathElement {
   path.setAttribute("d", data);
   applyEffectPathDefaults(path);
   return path;
+}
+
+export function createTaperedEffectPath(data: string): SVGPathElement {
+  const path = createEffectPath(data);
+  path.setAttribute("fill", themeVar(ThemeVariables.COLOR_NOTE_FG));
+  path.setAttribute("stroke-width", `${constants.NOTE_EFFECT_CURVE_TIP_WIDTH}`);
+  return path;
+}
+
+export function createSlurPath(start: Point, end: Point, controlY: number) {
+  const middleX = (start.x + end.x) / 2;
+  // The two edges meet at the tips. At t = 1/2 each quadratic moves
+  // half its control offset, so the filled center adds one taper width.
+  const taper = Math.min(
+    constants.NOTE_EFFECT_CURVE_TAPER,
+    Math.abs(controlY - (start.y + end.y) / 2) / 2,
+  );
+  return createTaperedEffectPath(
+    `M ${start.x} ${start.y} Q ${middleX} ${controlY + taper} ${end.x} ${end.y} Q ${middleX} ${controlY - taper} ${start.x} ${start.y} Z`,
+  );
 }
 
 export function createMutedEffectPath(data: string): SVGPathElement {

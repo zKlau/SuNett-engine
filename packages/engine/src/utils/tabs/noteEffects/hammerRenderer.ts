@@ -9,7 +9,7 @@ import {
   noteCurveAnchor,
   noteCurveDirection,
 } from "./effectLayout";
-import { createEffectGroup, createEffectPath } from "./effectSvg";
+import { createEffectGroup, createSlurPath } from "./effectSvg";
 
 export function renderHammerPhrases(
   request: NoteEffectsRenderRequest,
@@ -71,14 +71,11 @@ export function renderHammer(
   }
 
   const group = createEffectGroup(state, "hammer");
-  const middleX = (start.x + end.x) / 2;
   const curveY =
     direction < 0
       ? Math.min(start.y, end.y) - constants.NOTE_EFFECT_SLUR_HEIGHT
       : Math.max(start.y, end.y) + constants.NOTE_EFFECT_SLUR_HEIGHT;
-  const path = createEffectPath(
-    `M ${start.x} ${start.y} Q ${middleX} ${curveY} ${end.x} ${end.y}`,
-  );
+  const path = createSlurPath(start, end, curveY);
   const symbol = nextContext.note.value > context.note.value ? "h" : "p";
 
   group.setAttribute("data-technique", symbol);
@@ -100,7 +97,6 @@ function renderHammerPhrase(
     return;
   }
 
-  const middleX = (start.x + end.x) / 2;
   const curveY =
     direction < 0
       ? Math.min(start.y, end.y) - constants.NOTE_EFFECT_PHRASE_SLUR_HEIGHT
@@ -124,11 +120,7 @@ function renderHammerPhrase(
     "data-tuplet",
     `${first.context.beat.duration.tuplet_enters}`,
   );
-  group.append(
-    createEffectPath(
-      `M ${start.x} ${start.y} Q ${middleX} ${curveY} ${end.x} ${end.y}`,
-    ),
-  );
+  group.append(createSlurPath(start, end, curveY));
   request.parent.append(group);
 }
 

@@ -172,7 +172,10 @@ describe("linked note effects", () => {
       .getAttribute("d")!
       .split(" ");
     expect(hammerPath).toContain("Q");
-    expect(Number(hammerPath[2]) - Number(hammerPath[5])).toBe(
+    expect(hammerPath[8]).toBe("Q");
+    expect(Number(hammerPath[5])).toBeGreaterThan(Number(hammerPath[10]));
+    const center = (Number(hammerPath[5]) + Number(hammerPath[10])) / 2;
+    expect(Number(hammerPath[2]) - center).toBeCloseTo(
       constants.NOTE_EFFECT_SLUR_HEIGHT,
     );
   });
@@ -223,7 +226,8 @@ describe("linked note effects", () => {
       .querySelector("path")!
       .getAttribute("d")!
       .split(" ");
-    expect(Number(path[2]) - Number(path[5])).toBe(
+    const center = (Number(path[5]) + Number(path[10])) / 2;
+    expect(Number(path[2]) - center).toBeCloseTo(
       constants.NOTE_EFFECT_PHRASE_SLUR_HEIGHT,
     );
   });
@@ -260,12 +264,37 @@ describe("linked note effects", () => {
     const tiePath = tie!.querySelector("path")!.getAttribute("d")!.split(" ");
     expect(tiePath).toContain("Q");
     expect(tie!.getAttribute("data-placement")).toBe("below");
-    expect(Number(tiePath[5]) - Number(tiePath[2])).toBe(
-      Math.max(
-        constants.NOTE_EFFECT_SLUR_HEIGHT,
-        100 * constants.NOTE_EFFECT_TIE_HEIGHT_RATIO,
-      ),
+    expect(Number(tiePath[1])).toBeGreaterThan(50);
+    expect(Number(tiePath[6])).toBe(150);
+    expect(Number(tiePath[5])).toBeGreaterThan(Number(tiePath[2]));
+    expect(Number(tiePath[7])).toBe(Number(tiePath[2]));
+  });
+
+  it("fits a short incoming arc between the row start and a wide label", () => {
+    const parent = makeParent();
+    renderMeasureNotes({
+      parent,
+      measure: makeMeasureFromVoices([
+        [makeBeat({ notes: [makeNote({ kind: "Tie", value: 17 })] })],
+      ]),
+      measureIndex: 1,
+      beatLayouts: [makeBeatLayout({ x: 23 })],
+      bounds: makeBounds({ stringSpacing: 16 }),
+      stringCount: 6,
+      config: makeNoteConfig(),
+      metrics: makeNoteMetrics(),
+    });
+
+    const label = parent.querySelector(".tab-note-bg")!;
+    const path = parent.querySelector(".tab-note-effect--tie path")!;
+    const d = path.getAttribute("d")!.split(" ").map(Number);
+    expect(d[1]).toBe(0);
+    expect(d[6]).toBeGreaterThan(d[1]);
+    expect(d[6] + Number(path.getAttribute("stroke-width")) / 2).toBeLessThan(
+      Number(label.getAttribute("x")),
     );
+    expect(d[5]).toBeGreaterThan(d[2]);
+    expect(d[5] - d[2]).toBeLessThan(d[6] - d[1]);
   });
 
   it("attaches every tied chord arc below its note", () => {
@@ -302,44 +331,29 @@ describe("linked note effects", () => {
 
     const ties = parent.querySelectorAll(".tab-note-effect--tie");
     const backgrounds = parent.querySelectorAll<SVGRectElement>(".tab-note-bg");
-    const upperPath = ties[0]
-      .querySelector("path")!
-      .getAttribute("d")!
-      .split(" ");
-    const lowerPath = ties[1]
-      .querySelector("path")!
-      .getAttribute("d")!
-      .split(" ");
-
     expect(ties).toHaveLength(2);
-    expect(ties[0].getAttribute("data-placement")).toBe("below");
-    expect(ties[1].getAttribute("data-placement")).toBe("below");
-    expect(Number(upperPath[5])).toBeGreaterThan(Number(upperPath[2]));
-    expect(Number(lowerPath[5])).toBeGreaterThan(Number(lowerPath[2]));
-    expect(Number(upperPath[1])).toBe(50);
-    expect(Number(upperPath[6])).toBe(150);
-    expect(Number(lowerPath[1])).toBe(50);
-    expect(Number(lowerPath[6])).toBe(150);
-    expect(Number(upperPath[2])).toBeCloseTo(
-      Number(backgrounds[0].getAttribute("y")) +
-        Number(backgrounds[0].getAttribute("height")) +
-        constants.NOTE_EFFECT_NOTE_GAP,
-    );
-    expect(Number(upperPath[7])).toBeCloseTo(
-      Number(backgrounds[0].getAttribute("y")) +
-        Number(backgrounds[0].getAttribute("height")) +
-        constants.NOTE_EFFECT_NOTE_GAP,
-    );
-    expect(Number(lowerPath[2])).toBeCloseTo(
-      Number(backgrounds[1].getAttribute("y")) +
-        Number(backgrounds[1].getAttribute("height")) +
-        constants.NOTE_EFFECT_NOTE_GAP,
-    );
-    expect(Number(lowerPath[7])).toBeCloseTo(
-      Number(backgrounds[1].getAttribute("y")) +
-        Number(backgrounds[1].getAttribute("height")) +
-        constants.NOTE_EFFECT_NOTE_GAP,
-    );
+    ties.forEach((tie, index) => {
+      const path = tie
+        .querySelector("path")!
+        .getAttribute("d")!
+        .split(" ")
+        .map(Number);
+      const source = backgrounds[index];
+      const stringY = Number(source.parentElement!.getAttribute("y"));
+      expect(tie.getAttribute("data-placement")).toBe("below");
+      expect(path[1]).toBeCloseTo(
+        Number(source.getAttribute("x")) +
+          Number(source.getAttribute("width")) +
+          constants.NOTE_EFFECT_NOTE_GAP,
+      );
+      expect(path[6]).toBe(150);
+      expect(path[2]).toBeGreaterThan(stringY);
+      expect(path[7]).toBe(path[2]);
+      expect(path[5]).toBeGreaterThan(path[2]);
+      expect((path[2] + path[5]) / 2).toBeLessThan(
+        stringY + makeBounds().stringSpacing,
+      );
+    });
   });
 
   it("does not carry a hammer arc across an intervening rest", () => {
@@ -438,10 +452,10 @@ describe("linked note effects", () => {
       const path = tie.getAttribute("d")!.split(" ");
       const expectedStart =
         Number(source.getAttribute("x")) +
-        Number(source.getAttribute("width")) / 2;
+        Number(source.getAttribute("width")) +
+        constants.NOTE_EFFECT_NOTE_GAP;
       const expectedEnd =
-        Number(destination.getAttribute("x")) +
-        Number(destination.getAttribute("width")) / 2;
+        Number(destination.getAttribute("x")) - constants.NOTE_EFFECT_NOTE_GAP;
 
       expect(Number(path[1])).toBeCloseTo(expectedStart);
       expect(Number(path[6])).toBeCloseTo(expectedEnd);

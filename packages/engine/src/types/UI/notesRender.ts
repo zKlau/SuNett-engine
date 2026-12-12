@@ -36,6 +36,7 @@ export type NotesRenderRequest = {
   metrics: NoteMetrics;
   previousNotes?: PositionedNote[];
   previousMeasureNotes?: PositionedNote[];
+  trackMeasures?: Measure[];
   nextMeasure?: Measure;
   nextRowMeasure?: Measure;
 };

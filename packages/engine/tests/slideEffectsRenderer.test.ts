@@ -118,7 +118,8 @@ describe("slide effects", () => {
     expect(slurs).toHaveLength(1);
     const path = slurs[0].getAttribute("d")!.split(" ");
     const backgrounds = parent.querySelectorAll<SVGRectElement>(".tab-note-bg");
-    expect(path).toContain("Q");
+    expect(path.filter((command) => command === "Q")).toHaveLength(2);
+    expect(slurs[0].getAttribute("fill")).toBe(slurs[0].getAttribute("stroke"));
     expect(Number(path[1])).toBe(50);
     expect(Number(path[6])).toBe(150);
     expect(Number(path[2])).toBe(

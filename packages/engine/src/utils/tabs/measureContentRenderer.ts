@@ -69,6 +69,7 @@ export function renderMeasureContent(request: MeasureContentRenderRequest) {
     metrics: request.noteMetrics,
     previousNotes: request.previousNotes,
     previousMeasureNotes: request.previousMeasureNotes,
+    trackMeasures: request.measureContext.trackMeasures,
     nextMeasure: request.nextMeasure,
     nextRowMeasure: request.nextRowMeasure,
   });

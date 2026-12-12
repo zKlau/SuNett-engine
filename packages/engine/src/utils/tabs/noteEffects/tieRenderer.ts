@@ -4,43 +4,21 @@ import type {
   NoteEffectsRenderRequest,
   PositionedNote,
 } from "../../../types/UI/noteEffectsRender";
-import { noteCurveAnchor } from "./effectLayout";
-import { createEffectGroup, createEffectPath } from "./effectSvg";
+import { noteEdgeX } from "./effectLayout";
+import { createEffectGroup, createSlurPath } from "./effectSvg";
 
-const TIE_CURVE_DIRECTION = 1;
+const TIE_RADIUS =
+  (constants.NOTE_EFFECT_CURVE_TIP_WIDTH + constants.NOTE_EFFECT_CURVE_TAPER) /
+  2;
 
 export function renderTie(
   state: EffectRenderState,
   previous: PositionedNote | undefined,
-  measureStartX: number,
+  request: NoteEffectsRenderRequest,
 ) {
-  const { context } = state.entry;
-  if (context.note.kind !== "Tie") {
-    return;
+  if (state.entry.context.note.kind === "Tie") {
+    drawTie(state, request, previous, state.entry);
   }
-
-  const direction = TIE_CURVE_DIRECTION;
-  const end = noteCurveAnchor(state.entry, direction);
-  const start = previous
-    ? noteCurveAnchor(previous, direction)
-    : {
-        x: measureStartX,
-        y: end.y,
-      };
-  if (end.x <= start.x) {
-    return;
-  }
-
-  const group = createEffectGroup(state, "tie");
-  const middleX = (start.x + end.x) / 2;
-  const curveY = end.y + direction * tieCurveHeight(end.x - start.x);
-  group.setAttribute("data-placement", direction < 0 ? "above" : "below");
-  group.append(
-    createEffectPath(
-      `M ${start.x} ${start.y} Q ${middleX} ${curveY} ${end.x} ${end.y}`,
-    ),
-  );
-  state.parent.append(group);
 }
 
 export function renderOutgoingRowTies(request: NoteEffectsRenderRequest) {
@@ -66,36 +44,87 @@ export function renderOutgoingRowTies(request: NoteEffectsRenderRequest) {
       return;
     }
 
-    const direction = TIE_CURVE_DIRECTION;
-    const start = noteCurveAnchor(entry, direction);
-    const end = {
-      x: request.measureEndX,
-      y: start.y,
-    };
-    if (end.x <= start.x) {
-      return;
-    }
-
-    const state: EffectRenderState = {
-      parent: request.parent,
+    drawTie(
+      { parent: request.parent, entry, classPrefix: request.classPrefix },
+      request,
       entry,
-      classPrefix: request.classPrefix,
-    };
-    const group = createEffectGroup(state, "tie");
-    const middleX = (start.x + end.x) / 2;
-    const curveY = start.y + direction * tieCurveHeight(end.x - start.x);
-    group.setAttribute("data-placement", direction < 0 ? "above" : "below");
-    group.append(
-      createEffectPath(
-        `M ${start.x} ${start.y} Q ${middleX} ${curveY} ${end.x} ${end.y}`,
-      ),
+      undefined,
     );
-    request.parent.append(group);
   });
 }
 
-function tieCurveHeight(width: number): number {
+function drawTie(
+  state: EffectRenderState,
+  request: NoteEffectsRenderRequest,
+  source: PositionedNote | undefined,
+  target: PositionedNote | undefined,
+) {
+  // A hidden continuation joins the next arc at the beat itself. Only
+  // visible labels need a gap, reduced for short spans at row boundaries.
+  const left = source ? noteEdgeX(source, 1, 0) : request.measureStartX;
+  const right = target ? noteEdgeX(target, -1, 0) : request.measureEndX;
+  const gap = Math.min(constants.NOTE_EFFECT_NOTE_GAP, (right - left) / 4);
+  const edge = left + (source && source.labelVisible !== false ? gap : 0);
+  const end = right - (target && target.labelVisible !== false ? gap : 0);
+  const start = Math.max(edge, Math.min(source?.tieStartX ?? edge, end - gap));
+  if (end <= start) {
+    return;
+  }
+
+  // Keep the attachment height constant across hidden joins, even when
+  // only one of the two arcs needs to flatten around another voice.
+  const { stringSpacing } = request;
+  const offset = Math.min(
+    stringSpacing / 2,
+    Math.max(
+      TIE_RADIUS,
+      stringSpacing - state.entry.glyphHeight / 2 - 2 * TIE_RADIUS,
+    ),
+  );
+  const y = state.entry.context.y + offset;
+  const height = tieCurveHeight(request, y, start, end);
+  const group = createEffectGroup(state, "tie");
+  group.setAttribute("data-placement", "below");
+  group.append(createSlurPath({ x: start, y }, { x: end, y }, y + height));
+  // A continuation without a printed fret touches the previous arc, even
+  // when the next beat belongs to another measure on this row.
+  const layer = source?.tieLayer ?? state.parent;
+  layer.append(group);
+  if (target?.labelVisible === false) {
+    target.tieLayer = layer;
+  }
+}
+
+function tieCurveHeight(
+  request: NoteEffectsRenderRequest,
+  y: number,
+  start: number,
+  end: number,
+): number {
+  // A wider fret below either endpoint or a note in another voice can
+  // extend into the span, even when both endpoint labels are clear.
+  const width = end - start;
+  let depth = request.stringSpacing / 2 - TIE_RADIUS;
+  function limitDepth(note: PositionedNote) {
+    if (
+      note.labelVisible !== false &&
+      note.context.y > y &&
+      noteEdgeX(note, 1, TIE_RADIUS) > start &&
+      noteEdgeX(note, -1, TIE_RADIUS) < end
+    ) {
+      depth = Math.min(
+        depth,
+        note.context.y - y - note.glyphHeight / 2 - TIE_RADIUS,
+      );
+    }
+  }
+  request.previousNotes?.forEach(limitDepth);
+  request.notes.forEach(limitDepth);
+
+  // With level endpoints the quadratic peaks halfway to its control point.
   return Math.min(
+    width / 2,
+    Math.max(TIE_RADIUS, 2 * depth),
     constants.NOTE_EFFECT_TIE_MAX_HEIGHT,
     Math.max(
       constants.NOTE_EFFECT_SLUR_HEIGHT,

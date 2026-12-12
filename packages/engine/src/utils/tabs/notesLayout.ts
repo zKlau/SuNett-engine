@@ -22,19 +22,20 @@ export function measureBeatMinimumWidths(
           resolveGlyphWidth(noteLabel(note), metrics.fontSize, config, metrics),
         ),
       );
-      const hasBend = beat.notes.some(
+      const bendCount = beat.notes.filter(
         (note) => note.effect?.bend && note.effect.bend.kind !== "None",
-      );
+      ).length;
       const hasSlide = beat.notes.some((note) =>
         note.effect?.slides.some((slide) => slide !== "None"),
       );
       return (
         glyphWidth +
         constants.NOTE_MIN_GAP +
-        (hasBend
+        (bendCount
           ? 2 *
             (constants.NOTE_EFFECT_NOTE_GAP +
               constants.NOTE_EFFECT_BEND_MIN_WIDTH +
+              (bendCount - 1) * constants.NOTE_EFFECT_BEND_COLUMN_WIDTH +
               constants.NOTE_EFFECT_BEND_END_GAP)
           : 0) +
         (hasSlide

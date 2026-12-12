@@ -83,12 +83,14 @@ export function findPreviousMeasureNote(
     });
 }
 
-export function noteEdgeX(note: PositionedNote, direction: -1 | 1): number {
+export function noteEdgeX(
+  note: PositionedNote,
+  direction: -1 | 1,
+  gap = constants.NOTE_EFFECT_NOTE_GAP,
+): number {
   return (
     note.context.x +
-    direction *
-      ((note.labelVisible === false ? 0 : note.glyphWidth / 2) +
-        constants.NOTE_EFFECT_NOTE_GAP)
+    direction * ((note.labelVisible === false ? 0 : note.glyphWidth / 2) + gap)
   );
 }
 

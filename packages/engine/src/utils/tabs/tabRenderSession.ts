@@ -215,9 +215,12 @@ export class TabRenderSession {
     for (let index = range.first; index <= range.last; index += 1) {
       const measure = this.layout.measureLayouts[index];
       const next = this.layout.measureLayouts[index + 1];
+      const context = measures[measure.measurePosition ?? index];
       renderMeasure(
         this.container,
-        measures[measure.measurePosition ?? index],
+        index === range.first && index > 0
+          ? { ...context, trackMeasures: this.params.track.measures }
+          : context,
         index,
         this.pass,
         next ? measures[next.measurePosition ?? index + 1] : undefined,

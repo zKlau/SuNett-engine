@@ -1,6 +1,15 @@
 import type { NoteRenderContext } from "./noteRenderContext";
 import type { Measure } from "../measure";
 
+export type BendLayout = {
+  pitches: number[];
+  startX: number;
+  startY: number;
+  endX: number;
+  baseY: number;
+  rightX: number;
+};
+
 export type PositionedNote = {
   context: NoteRenderContext;
   width: number;
@@ -9,6 +18,9 @@ export type PositionedNote = {
   labelVisible?: boolean;
   displayValue: number;
   deferBend: boolean;
+  bendLayout?: BendLayout;
+  tieStartX?: number;
+  tieLayer?: SVGGElement;
 };
 
 export type NoteEffectsRenderRequest = {
@@ -17,6 +29,7 @@ export type NoteEffectsRenderRequest = {
   classPrefix: string;
   spanY: number;
   staffTop: number;
+  stringSpacing: number;
   measureStartX: number;
   measureEndX: number;
   previousNotes?: PositionedNote[];

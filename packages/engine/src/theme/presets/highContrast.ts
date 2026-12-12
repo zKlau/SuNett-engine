@@ -25,5 +25,6 @@ export const highContrastTheme = defineTheme({
   opacity: {
     string: 1,
     barline: 1,
+    effect: 1,
   },
 });

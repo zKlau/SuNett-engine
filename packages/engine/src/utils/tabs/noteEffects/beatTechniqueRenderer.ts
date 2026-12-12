@@ -5,8 +5,9 @@ import type {
   EffectRenderState,
   NoteEffectsRenderRequest,
 } from "../../../types/UI/noteEffectsRender";
+import { bendLabelOffset } from "./bendLayout";
 import { collectEffectBeats } from "./effectLayout";
-import { createEffectGroup } from "./effectSvg";
+import { createEffectGroup, effectFontSize } from "./effectSvg";
 import { createSvgElement } from "../svg";
 import { createNotationGlyph } from "./notationGlyphRenderer";
 
@@ -29,7 +30,7 @@ export function renderBeatVibrato(request: NoteEffectsRenderRequest) {
       return;
     }
 
-    const y = vibratoY(request, beat.beatIndex);
+    const y = vibratoY(request, beat.x);
     const state: EffectRenderState = {
       parent: request.parent,
       entry: affectedNotes[0],
@@ -41,26 +42,45 @@ export function renderBeatVibrato(request: NoteEffectsRenderRequest) {
   });
 }
 
-function vibratoY(
-  request: NoteEffectsRenderRequest,
-  beatIndex: number,
-): number {
-  const obstacles = request.parent.querySelectorAll<SVGElement>(
-    `[data-effect="bend"][data-beat-index="${beatIndex}"] text, ` +
-      `[data-effect="staccato"][data-beat-index="${beatIndex}"] circle`,
-  );
+function vibratoY(request: NoteEffectsRenderRequest, x: number): number {
   const halfHeight =
     (BravuraNotationGlyphs.GUITAR_SHAKE.height *
       constants.NOTE_EFFECT_GUITAR_SHAKE_SCALE) /
     2;
-  return Array.from(obstacles).reduce((y, element) => {
+  const clearance = constants.MEASURE_NOTATION_CLEARANCE + halfHeight;
+  let y = request.staffTop - constants.NOTE_EFFECT_VIBRATO_OFFSET;
+  // Use the layout even when the bend is drawn on a later beat or has
+  // no text. A tied release still needs clearance above its starting pitch.
+  for (const { context, bendLayout } of request.notes) {
+    if (context.x !== x) {
+      continue;
+    }
+    if (context.note.effect.staccato) {
+      const top =
+        request.staffTop -
+        constants.NOTE_EFFECT_STACCATO_OFFSET -
+        constants.NOTE_EFFECT_DOT_RADIUS;
+      y = Math.min(y, top - clearance);
+    }
+    if (!bendLayout) {
+      continue;
+    }
+    const { pitches, baseY } = bendLayout;
+    const tie = context.note.kind === "Tie";
+    if (pitches.length === 1 && (tie || pitches[0] === 0)) {
+      continue;
+    }
+    const hasLabel =
+      !tie || pitches.some((pitch, i) => i > 0 && pitch > pitches[i - 1]);
     const top =
-      element.tagName === "circle"
-        ? Number(element.getAttribute("cy")) - Number(element.getAttribute("r"))
-        : Number(element.getAttribute("y")) -
-          Number(element.getAttribute("font-size")) / 2;
-    return Math.min(y, top - constants.MEASURE_NOTATION_CLEARANCE - halfHeight);
-  }, request.staffTop - constants.NOTE_EFFECT_VIBRATO_OFFSET);
+      baseY -
+      constants.NOTE_EFFECT_BEND_HEIGHT -
+      (hasLabel
+        ? bendLabelOffset + effectFontSize(context.fontSize) / 2
+        : constants.NOTE_EFFECT_CURVE_TIP_WIDTH / 2);
+    y = Math.min(y, top - clearance);
+  }
+  return y;
 }
 
 function appendGuitarShake(

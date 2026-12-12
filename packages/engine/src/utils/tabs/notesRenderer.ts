@@ -93,6 +93,7 @@ export function renderMeasureNotes(request: NotesRenderRequest) {
       constants.MEASURE_TOP_PADDING -
       constants.NOTE_EFFECT_SPAN_OFFSET,
     staffTop: bounds.y + constants.MEASURE_TOP_PADDING,
+    stringSpacing: bounds.stringSpacing,
     measureStartX: bounds.x,
     measureEndX: bounds.x + bounds.width,
     previousNotes,
