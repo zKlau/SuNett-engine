@@ -28,8 +28,6 @@ import { renderTechniqueSpans } from "./noteEffects/techniqueSpanRenderer";
 import { renderOutgoingRowTies, renderTie } from "./noteEffects/tieRenderer";
 
 export function renderNoteEffects(request: NoteEffectsRenderRequest) {
-  // Composite touching strokes together before fading them. Applying opacity
-  // to each piece separately would brighten the shared pixels at their tips.
   const layer = createSvgElement("g");
   layer.setAttribute("class", `${request.classPrefix}-effects`);
   layer.setAttribute("opacity", themeVar(ThemeVariables.EFFECT_OPACITY));

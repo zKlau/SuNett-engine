@@ -79,8 +79,7 @@ export function createTaperedEffectPath(data: string): SVGPathElement {
 
 export function createSlurPath(start: Point, end: Point, controlY: number) {
   const middleX = (start.x + end.x) / 2;
-  // The two edges meet at the tips. At t = 1/2 each quadratic moves
-  // half its control offset, so the filled center adds one taper width.
+
   const taper = Math.min(
     constants.NOTE_EFFECT_CURVE_TAPER,
     Math.abs(controlY - (start.y + end.y) / 2) / 2,

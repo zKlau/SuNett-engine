@@ -9,8 +9,6 @@ import type {
 import type { Point } from "../../../types/UI/point";
 import { noteEdgeX } from "./effectLayout";
 
-// Resolve before drawing any effects so ties and paired releases can
-// reuse the same bounds, including across a same-row barline.
 export function layoutBends(request: NoteEffectsRenderRequest) {
   for (const entry of request.notes) {
     const bend = entry.context.note.effect?.bend;
@@ -53,7 +51,6 @@ function bendSpan(
     if (note.context.x !== x || note === entry) {
       continue;
     }
-    // Clear the whole chord and stagger simultaneous bends in staff order.
     left = Math.max(left, noteEdgeX(note, 1));
     if (
       note.labelVisible !== false &&
@@ -86,15 +83,13 @@ function bendSpan(
           constants.NOTE_EFFECT_BEND_WIDTH,
           changes * constants.NOTE_EFFECT_BEND_MIN_WIDTH,
         );
-  // Keep the label centered whenever possible. In a narrow slot move
-  // the label inward before shortening the stroke below its minimum.
+
   const endX = Math.min(
     columnX + preferredWidth,
     rightX - arrowHalfWidth,
     Math.max(rightX - padding, columnX + constants.NOTE_EFFECT_BEND_MIN_WIDTH),
   );
-  // Keep the foot of a lower-string rise beside its own fret, even when
-  // its arrow needs a separate column above the chord.
+
   const startX = chordRise ? Math.min(left, columnX) : columnX;
   const startY = chordRise ? y - constants.NOTE_EFFECT_NOTE_GAP : baseY;
   if (upperFret && chordRise) {
@@ -103,8 +98,6 @@ function bendSpan(
   return { pitches, startX, endX, rightX, baseY, startY };
 }
 
-// Bend points describe playback time. Engrave the pitch changes, keeping
-// reversals and stepped bends but spending no horizontal space on holds.
 function bendPitches(bend: BendEffect): number[] {
   const unit = bend.semitone_length || 1;
   if (!bend.points.length) {

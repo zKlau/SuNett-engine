@@ -59,8 +59,6 @@ function drawTie(
   source: PositionedNote | undefined,
   target: PositionedNote | undefined,
 ) {
-  // A hidden continuation joins the next arc at the beat itself. Only
-  // visible labels need a gap, reduced for short spans at row boundaries.
   const left = source ? noteEdgeX(source, 1, 0) : request.measureStartX;
   const right = target ? noteEdgeX(target, -1, 0) : request.measureEndX;
   const gap = Math.min(constants.NOTE_EFFECT_NOTE_GAP, (right - left) / 4);
@@ -71,8 +69,6 @@ function drawTie(
     return;
   }
 
-  // Keep the attachment height constant across hidden joins, even when
-  // only one of the two arcs needs to flatten around another voice.
   const { stringSpacing } = request;
   const offset = Math.min(
     stringSpacing / 2,
@@ -86,8 +82,7 @@ function drawTie(
   const group = createEffectGroup(state, "tie");
   group.setAttribute("data-placement", "below");
   group.append(createSlurPath({ x: start, y }, { x: end, y }, y + height));
-  // A continuation without a printed fret touches the previous arc, even
-  // when the next beat belongs to another measure on this row.
+
   const layer = source?.tieLayer ?? state.parent;
   layer.append(group);
   if (target?.labelVisible === false) {
@@ -101,8 +96,6 @@ function tieCurveHeight(
   start: number,
   end: number,
 ): number {
-  // A wider fret below either endpoint or a note in another voice can
-  // extend into the span, even when both endpoint labels are clear.
   const width = end - start;
   let depth = request.stringSpacing / 2 - TIE_RADIUS;
   function limitDepth(note: PositionedNote) {
@@ -121,7 +114,6 @@ function tieCurveHeight(
   request.previousNotes?.forEach(limitDepth);
   request.notes.forEach(limitDepth);
 
-  // With level endpoints the quadratic peaks halfway to its control point.
   return Math.min(
     width / 2,
     Math.max(TIE_RADIUS, 2 * depth),

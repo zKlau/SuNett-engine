@@ -80,8 +80,6 @@ function bendPath({ start, end }: BendStroke): string {
     return `${move} L ${end.x} ${end.y}`;
   }
 
-  // Offset each control perpendicular to its tangent. Close each rise
-  // or release separately so holds and arrow positions stay exact.
   const ratio = constants.NOTE_EFFECT_BEND_CURVE_CONTROL_RATIO;
   const controlX = start.x + (end.x - start.x) * ratio;
   const controlY = end.y + (start.y - end.y) * ratio;

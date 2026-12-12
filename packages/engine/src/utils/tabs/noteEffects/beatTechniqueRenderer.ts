@@ -49,8 +49,7 @@ function vibratoY(request: NoteEffectsRenderRequest, x: number): number {
     2;
   const clearance = constants.MEASURE_NOTATION_CLEARANCE + halfHeight;
   let y = request.staffTop - constants.NOTE_EFFECT_VIBRATO_OFFSET;
-  // Use the layout even when the bend is drawn on a later beat or has
-  // no text. A tied release still needs clearance above its starting pitch.
+
   for (const { context, bendLayout } of request.notes) {
     if (context.x !== x) {
       continue;

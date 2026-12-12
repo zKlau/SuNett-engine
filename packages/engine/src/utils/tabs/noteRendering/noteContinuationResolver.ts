@@ -34,8 +34,7 @@ export function resolveNoteContinuations(
       entry.context.note.kind === "Tie" ? displayValue : undefined,
     );
     const bend = entry.context.note.effect.bend;
-    // A held tie prolongs the pitch, not the position of its attack. Only
-    // defer to a release on the immediately following beat of this voice.
+
     let deferBend = false;
     if (bend && bend.kind !== "None" && !isReleaseBend(bend)) {
       const { voiceIndex, beatIndex, measure, note } = entry.context;
@@ -68,8 +67,6 @@ export function resolveNoteContinuations(
   }, []);
 }
 
-// At the first visible fragment there may be no positioned source. Walk
-// back through ties without mounting offscreen rows or changing raw notes.
 function unmountedTieValue(
   measures: Measure[] | undefined,
   { note, voiceIndex, measureIndex, beatIndex }: NoteRenderContext,
