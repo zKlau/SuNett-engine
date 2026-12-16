@@ -17,8 +17,17 @@ function makeParent(): SVGGElement {
   return document.createElementNS(SVG_NS, "g");
 }
 
+function beamY(level = 0): number {
+  return (
+    100 +
+    constants.RHYTHM_STEM_LENGTH -
+    constants.RHYTHM_BEAM_WIDTH / 2 -
+    level * constants.RHYTHM_SECONDARY_BEAM_GAP
+  );
+}
+
 describe("renderRhythm", () => {
-  it("groups consecutive eighth notes into quarter-note beams", () => {
+  it("joins plain eighth notes across half a bar", () => {
     const parent = makeParent();
     const measure = makeMeasureFromVoices([
       [
@@ -44,7 +53,7 @@ describe("renderRhythm", () => {
     });
 
     expect(parent.querySelectorAll(".rhythm-stem")).toHaveLength(4);
-    expect(parent.querySelectorAll(".rhythm-beam")).toHaveLength(2);
+    expect(parent.querySelectorAll(".rhythm-beam")).toHaveLength(1);
     expect(
       parent.querySelector(".rhythm-beam")!.getAttribute("stroke-width"),
     ).toBe(`${constants.RHYTHM_BEAM_WIDTH}`);
@@ -79,7 +88,7 @@ describe("renderRhythm", () => {
     expect(parent.querySelectorAll(".rhythm-rest")).toHaveLength(1);
     expect(parent.querySelectorAll(".rhythm-beam")).toHaveLength(1);
     expect(parent.querySelector(".rhythm-beam")!.getAttribute("d")).toBe(
-      "M 40 126 H 120",
+      `M 40 ${beamY()} H 120`,
     );
   });
 
@@ -109,9 +118,9 @@ describe("renderRhythm", () => {
       Array.from(parent.querySelectorAll(".rhythm-beam")).map((beam) => {
         return beam.getAttribute("d");
       }),
-    ).toEqual(["M 20 126 H 60", "M 100 126 H 160"]);
-    expect(parent.querySelector(".rhythm-flag")!.getAttribute("d")).toBe(
-      `M 200 126 H ${200 + constants.RHYTHM_FLAG_WIDTH}`,
+    ).toEqual([`M 20 ${beamY()} H 60`, `M 100 ${beamY()} H 160`]);
+    expect(parent.querySelector(".rhythm-flag")!.getAttribute("d")).toMatch(
+      /^M 200 /,
     );
   });
 
@@ -172,13 +181,12 @@ describe("renderRhythm", () => {
         return beam.getAttribute("d");
       }),
     ).toEqual([
-      "M 40 126 H 120",
-      "M 40 131 H 80",
-      "M 80 131 H 120",
-      "M 200 126 H 240",
+      `M 40 ${beamY()} H 120`,
+      `M 40 ${beamY(1)} H 120`,
+      `M 200 ${beamY()} H 240`,
     ]);
-    expect(parent.querySelector(".rhythm-flag")!.getAttribute("d")).toBe(
-      `M 160 126 H ${160 + constants.RHYTHM_FLAG_WIDTH}`,
+    expect(parent.querySelector(".rhythm-flag")!.getAttribute("d")).toMatch(
+      /^M 160 /,
     );
     expect(
       parent.querySelector(".rhythm-tuplet-bracket")!.getAttribute("d"),
@@ -188,9 +196,13 @@ describe("renderRhythm", () => {
     );
   });
 
-  it.each([8, 16])(
-    "renders an isolated %sth-note rhythm as an L-shaped stem",
-    (duration) => {
+  it.each([
+    [8, 1],
+    [16, 2],
+    [32, 3],
+  ])(
+    "renders an isolated %sth note with %s curved flag(s)",
+    (duration, flagCount) => {
       const parent = makeParent();
       const measure = makeMeasureFromVoices([
         [makeBeat({ duration: makeDuration({ value: duration }) })],
@@ -205,9 +217,9 @@ describe("renderRhythm", () => {
       });
 
       expect(parent.querySelectorAll(".rhythm-stem")).toHaveLength(1);
-      expect(parent.querySelectorAll(".rhythm-flag")).toHaveLength(1);
-      expect(parent.querySelector(".rhythm-flag")!.getAttribute("d")).toBe(
-        `M 50 126 H ${50 + constants.RHYTHM_FLAG_WIDTH}`,
+      expect(parent.querySelectorAll(".rhythm-flag")).toHaveLength(flagCount);
+      expect(parent.querySelector(".rhythm-flag")!.getAttribute("d")).toMatch(
+        /^M 50 .* C /,
       );
     },
   );

@@ -1,92 +1,65 @@
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
+import type { Measure } from "../../types/measure";
 import type { MeasureNotationRequest } from "../../types/UI/measureNotationRender";
+import { beatText, layoutBeatText } from "./beatTextLayout";
+import type { BeatTextItem } from "./beatTextLayout";
 import { createSvgElement } from "./svg";
 import { applyMutedText } from "./svgDefaults";
 
 export function renderBeatText(request: MeasureNotationRequest) {
-  const segments: string[] = [];
-
-  request.beatLayouts.forEach((layout) => {
-    const beat =
-      request.measureContext.measure.voices[layout.voiceIndex]?.beats[
-        layout.beatIndex
-      ];
-    const value = beat?.text.trim().replace(/\s+/g, " ");
-    if (!value || segments.includes(value)) {
-      return;
-    }
-    segments.push(value);
-  });
-
-  if (segments.length === 0) {
+  const { bounds } = request;
+  const items = collectTextItems(request);
+  if (items.length === 0) {
     return;
   }
 
-  const baseY =
-    request.bounds.y +
-    constants.MEASURE_TOP_PADDING -
-    constants.BEAT_TEXT_OFFSET;
-  const rightX = request.rowRightX ?? request.bounds.x + request.bounds.width;
-  const maxWidth = Math.max(
-    0,
-    rightX - request.bounds.x - constants.MEASURE_CONTENT_PADDING_END,
-  );
   const fontSize = request.labelFontSize ?? constants.BEAT_TEXT_FONT_SIZE;
-  const glyphWidth = fontSize * constants.BEAT_TEXT_GLYPH_WIDTH_RATIO;
-  const lineHeight = fontSize * constants.BEAT_TEXT_LINE_HEIGHT_RATIO;
-  const lines = wrapText(segments.join(" "), maxWidth, glyphWidth);
+  const measureRight = bounds.x + bounds.width;
+  const right = hasBeatText(request.nextMeasure)
+    ? measureRight
+    : (request.rowRightX ?? measureRight);
+  const baseY =
+    bounds.y +
+    constants.MEASURE_TOP_PADDING -
+    (request.textOffset ?? constants.BEAT_TEXT_OFFSET);
 
-  const blockHeight = (lines.length - 1) * lineHeight;
-  const topY = Math.max(baseY - blockHeight, fontSize);
-
-  const text = createSvgElement("text");
-  text.setAttribute("class", "beat-text");
-  text.setAttribute("x", `${request.bounds.x}`);
-  text.setAttribute("y", `${topY + blockHeight}`);
-  applyMutedText(text);
-  text.setAttribute("text-anchor", "start");
-
-  lines.forEach((line, index) => {
-    const isLastLine = index === lines.length - 1;
-    const tspan = createSvgElement("tspan");
-    tspan.setAttribute("x", `${request.bounds.x}`);
-    tspan.setAttribute("y", `${topY + index * lineHeight}`);
-    tspan.textContent = isLastLine ? line : `${line} `;
-    text.append(tspan);
+  const lines = layoutBeatText(items, {
+    left: bounds.x,
+    right: right - constants.MEASURE_CONTENT_PADDING_END,
+    fontSize,
   });
-
-  request.parent.append(text);
+  const lineHeight = fontSize * constants.BEAT_TEXT_LINE_HEIGHT_RATIO;
+  const lastRow = Math.max(...lines.map(({ row }) => row));
+  const bottomY = Math.max(baseY, fontSize + lastRow * lineHeight);
+  lines.forEach(({ value, x, row }) => {
+    const text = createSvgElement("text");
+    text.setAttribute("class", "beat-text");
+    text.setAttribute("x", `${x}`);
+    text.setAttribute("y", `${bottomY - row * lineHeight}`);
+    applyMutedText(text);
+    text.setAttribute("text-anchor", "start");
+    text.textContent = value;
+    request.parent.append(text);
+  });
 }
 
-function wrapText(
-  value: string,
-  maxWidth: number,
-  glyphWidth: number,
-): string[] {
-  if (maxWidth <= 0 || glyphWidth <= 0) {
-    return [value];
-  }
-
-  const maxChars = Math.max(1, Math.floor(maxWidth / glyphWidth));
-  const lines: string[] = [];
-  let current = "";
-
-  value.split(" ").forEach((word) => {
-    if (current.length === 0) {
-      current = word;
-      return;
+function collectTextItems(request: MeasureNotationRequest): BeatTextItem[] {
+  const { measure } = request.measureContext;
+  const items: BeatTextItem[] = [];
+  request.beatLayouts.forEach((layout) => {
+    const beat = measure.voices[layout.voiceIndex]?.beats[layout.beatIndex];
+    const value = beat ? beatText(beat) : "";
+    if (value && !items.some((item) => item.value === value)) {
+      items.push({ value, x: layout.x - constants.BEAT_TEXT_LEAD });
     }
-    if (current.length + 1 + word.length <= maxChars) {
-      current = `${current} ${word}`;
-      return;
-    }
-    lines.push(current);
-    current = word;
   });
+  return items.sort((left, right) => left.x - right.x);
+}
 
-  if (current.length > 0) {
-    lines.push(current);
-  }
-
-  return lines.length > 0 ? lines : [value];
+function hasBeatText(measure: Measure | undefined): boolean {
+  return Boolean(
+    measure?.voices.some((voice) =>
+      voice.beats.some((beat) => beat.text?.trim()),
+    ),
+  );
 }

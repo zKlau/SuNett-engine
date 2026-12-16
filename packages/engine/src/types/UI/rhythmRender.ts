@@ -14,4 +14,6 @@ export type RhythmRenderRequest = {
 export type RhythmBeat = {
   beat: Beat;
   layout: BeatLayout;
+  start: number;
+  length: number;
 };

@@ -20,6 +20,7 @@ export type MeasureHeader = {
   start: number;
   time_signature: TimeSignature;
   tempo: number;
+  marker?: SectionMarker | null;
   repeat_open: boolean;
   repeat_close: number;
   repeat_alternative: number;
@@ -28,6 +29,11 @@ export type MeasureHeader = {
   double_bar: boolean;
   fermatas: MeasureFermata[];
   free_time: boolean;
+};
+
+export type SectionMarker = {
+  title: string;
+  color: number;
 };
 
 export const TripletFeel = {

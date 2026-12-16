@@ -1,3 +1,4 @@
+import { collectMeasureHeadings } from "./measureHeadings";
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 import type { Song } from "../../types/song";
 import type { Track } from "../../types/track";
@@ -125,7 +126,7 @@ export class TabsRenderer {
           resolvedTrackIndex,
         ),
         labelFontSize: resolveLabelFontSize(this.currentTheme),
-        stringOffset: noteStringOffset(this.song, track),
+        markedMeasures: new Set(collectMeasureHeadings(this.song).keys()),
       },
       timeline,
       interaction: this.interaction,

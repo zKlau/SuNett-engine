@@ -18,18 +18,17 @@ export function renderHammerPhrases(
   const handled = new Set<PositionedNote>();
 
   request.notes.forEach((entry, index) => {
-    if (handled.has(entry) || tupletKey(entry) === "") {
+    if (handled.has(entry)) {
       return;
     }
 
     const phrase = [entry];
-    const key = tupletKey(entry);
     let source = entry;
     let sourceIndex = index;
 
     while (source.context.note.effect.hammer) {
       const next = findNextNote(request.notes, sourceIndex);
-      if (!next || tupletKey(next) !== key) {
+      if (!next) {
         break;
       }
       phrase.push(next);
@@ -116,18 +115,10 @@ function renderHammerPhrase(
   group.setAttribute("data-technique", techniques.join("-"));
   group.setAttribute("data-placement", direction < 0 ? "above" : "below");
   group.setAttribute("data-target-beat", `${last.context.beatIndex}`);
-  group.setAttribute(
-    "data-tuplet",
-    `${first.context.beat.duration.tuplet_enters}`,
-  );
+  const tupletEnters = first.context.beat.duration.tuplet_enters;
+  if (tupletEnters > 1) {
+    group.setAttribute("data-tuplet", `${tupletEnters}`);
+  }
   group.append(createSlurPath(start, end, curveY));
   request.parent.append(group);
-}
-
-function tupletKey(note: PositionedNote): string {
-  const { duration } = note.context.beat;
-  if (duration.tuplet_enters <= 1) {
-    return "";
-  }
-  return `${duration.tuplet_enters}:${duration.tuplet_times}`;
 }

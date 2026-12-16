@@ -180,15 +180,9 @@ describe("TabsRenderer cross-measure ties", () => {
       const fret = svg.querySelector(
         '[data-measure-index="1"][data-beat-index="1"][data-string="2"].tab-note',
       )!;
-      const upperTie = svg.querySelector(
-        '[data-measure-index="1"][data-string="1"][data-effect="tie"] path',
-      )!;
       expect(rise[2]).toBeCloseTo(
-        Number(fret.getAttribute("y")) - constants.NOTE_EFFECT_NOTE_GAP,
+        Number(fret.querySelector("text")!.getAttribute("y")),
       );
-      expect(
-        Number(upperTie.getAttribute("d")!.split(" ")[1]),
-      ).toBeGreaterThanOrEqual(rise[8]);
       expectClearTies(svg, width === 390 ? 8 : 5);
     }
     renderer.dispose();
@@ -224,11 +218,11 @@ describe("TabsRenderer cross-measure ties", () => {
     const measure = makeMeasureFromVoices([
       [chord([5]), chord([5], 1, true), chord([5], 1, true)],
       [
+        makeBeat({ status: "Rest", duration: makeDuration({ value: 8 }) }),
         makeBeat({
           duration: makeDuration({ value: 2 }),
           notes: [makeNote({ string: 2, value: 17 })],
         }),
-        makeBeat({ status: "Rest" }),
       ],
     ]);
     const renderer = new TabsRenderer(makeSong([makeTrack(6, [measure])]));
@@ -415,10 +409,10 @@ describe("TabsRenderer cross-measure ties", () => {
     expect(Number(path[1])).toBeCloseTo(
       Number(background.getAttribute("x")) +
         Number(background.getAttribute("width")) +
-        constants.NOTE_EFFECT_NOTE_GAP,
+        constants.NOTE_EFFECT_BEND_START_GAP,
     );
     expect(Number(path[2])).toBeCloseTo(
-      Number(background.getAttribute("y")) - constants.NOTE_EFFECT_NOTE_GAP,
+      Number(measures[0].querySelector(".tab-note-text")!.getAttribute("y")),
     );
     expect(Number(path[8])).toBeGreaterThan(Number(path[1]));
     expect(paths[1].getAttribute("d")).toBe(

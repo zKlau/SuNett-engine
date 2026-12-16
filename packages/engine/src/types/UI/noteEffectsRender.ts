@@ -1,13 +1,15 @@
 import type { NoteRenderContext } from "./noteRenderContext";
+import type { Note } from "../note";
 import type { Measure } from "../measure";
 
 export type BendLayout = {
-  pitches: number[];
+  heights: number[];
   startX: number;
-  startY: number;
   endX: number;
-  baseY: number;
   rightX: number;
+  noteX: number;
+  noteY: number;
+  staffTop: number;
 };
 
 export type PositionedNote = {
@@ -19,7 +21,7 @@ export type PositionedNote = {
   displayValue: number;
   deferBend: boolean;
   bendLayout?: BendLayout;
-  tieStartX?: number;
+  grace?: boolean;
   tieLayer?: SVGGElement;
 };
 
@@ -27,12 +29,15 @@ export type NoteEffectsRenderRequest = {
   parent: SVGGElement;
   notes: PositionedNote[];
   classPrefix: string;
+  spans: SpanRenderConfig[];
   spanY: number;
   staffTop: number;
   stringSpacing: number;
   measureStartX: number;
   measureEndX: number;
   previousNotes?: PositionedNote[];
+  previousMeasure?: Measure;
+  nextMeasure?: Measure;
   nextRowMeasure?: Measure;
 };
 
@@ -57,8 +62,8 @@ export type EffectSpan = {
 };
 
 export type SpanRenderConfig = {
-  effect: "palm-mute" | "let-ring";
+  effect: "palm-mute" | "let-ring" | "harmonic-label";
   label: string;
-  active: (note: PositionedNote) => boolean;
+  active: (note: Note) => boolean;
   lineOnSingle: boolean;
 };

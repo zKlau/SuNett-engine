@@ -1,3 +1,4 @@
+import type { AnnotationLevels } from "../../utils/tabs/annotationLevels";
 import type { Beat } from "../beats/beat";
 import type { Measure } from "../measure";
 import type { Note } from "../note";
@@ -39,6 +40,7 @@ export type NotesRenderRequest = {
   trackMeasures?: Measure[];
   nextMeasure?: Measure;
   nextRowMeasure?: Measure;
+  annotations?: AnnotationLevels;
 };
 
 export type NoteRenderRequest = {
@@ -66,4 +68,5 @@ export type PositionedNoteRender = {
   label: string;
   displayValue: number;
   deferBend: boolean;
+  grace?: boolean;
 };

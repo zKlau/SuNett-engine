@@ -6,7 +6,8 @@ import type {
   PositionedNote,
 } from "../../../types/UI/noteEffectsRender";
 import type { Point } from "../../../types/UI/point";
-import { bendLabelOffset, bendStrokes, type BendStroke } from "./bendLayout";
+import { bendLabelOffset, bendTones } from "./bendHeights";
+import { bendStrokes, type BendStroke } from "./bendLayout";
 import {
   createEffectGroup,
   createEffectText,
@@ -14,6 +15,8 @@ import {
   effectFontSize,
 } from "./effectSvg";
 import { createNotationGlyph } from "./notationGlyphRenderer";
+
+const BEND_FRACTIONS = ["", "¼", "½", "¾"];
 
 export function renderBend(
   state: EffectRenderState,
@@ -28,15 +31,11 @@ export function renderBend(
   }
 
   const release = bendOrigin ? entry.bendLayout : undefined;
-  const startsBent = source.context.note.kind === "Tie";
-  const maxPitch = Math.max(
-    1 / Math.abs(bend.semitone_length || 1),
-    ...span.pitches.map(Math.abs),
-    ...(release?.pitches ?? []).map(Math.abs),
-  );
-  const strokes = bendStrokes(span, maxPitch, startsBent);
+  const startsBent =
+    source.context.note.kind === "Tie" && span.heights[0] !== 0;
+  const strokes = bendStrokes(span, startsBent);
   if (release) {
-    strokes.push(...bendStrokes(release, maxPitch, true));
+    strokes.push(...bendStrokes(release, true));
   }
   if (!strokes.length) {
     return;
@@ -107,25 +106,11 @@ function createBendArrow(end: Point, pointsUp: boolean): SVGPathElement {
 }
 
 function bendLabel(bend: BendEffect): string {
-  const peak = Math.max(
-    0,
-    ...bend.points.map((point) => Math.abs(point.value)),
-  );
-  const tones =
-    peak > 0
-      ? peak / (4 * (bend.semitone_length || 1))
-      : Math.abs(bend.value) / 100;
-  if (Math.abs(tones - 0.25) < 0.01) {
-    return "1/4";
-  }
-  if (Math.abs(tones - 0.5) < 0.01) {
-    return "1/2";
-  }
-  if (Math.abs(tones - 1) < 0.01) {
+  const tones = Math.max(...bendTones(bend).map(Math.abs));
+  const quarters = Math.max(1, Math.round(tones * 4));
+  if (quarters === 4) {
     return "full";
   }
-  if (tones > 0) {
-    return `${Number(tones.toFixed(2))}`;
-  }
-  return "B";
+  const whole = Math.floor(quarters / 4);
+  return `${whole || ""}${BEND_FRACTIONS[quarters % 4]}`;
 }

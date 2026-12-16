@@ -15,6 +15,7 @@ import { TabsRendererConstants as constants } from "../src/constants/tabRenderer
 export function makeMeasure(beatCount: number, notesPerBeat = 0): Measure {
   const beats = Array.from({ length: beatCount }, () => ({
     notes: Array.from({ length: notesPerBeat }, () => ({})),
+    duration: makeDuration(),
   }));
 
   return {

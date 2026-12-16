@@ -1,3 +1,4 @@
+import type { Measure } from "../measure";
 import type { MeasureBounds } from "./measureBounds";
 import type { MeasureContext } from "./measureContext";
 import type { BeatLayout } from "./noteLayout";
@@ -20,4 +21,6 @@ export type MeasureNotationRequest = {
   lyrics: LyricSyllable[];
   rowRightX?: number;
   labelFontSize?: number;
+  textOffset?: number;
+  nextMeasure?: Measure;
 };

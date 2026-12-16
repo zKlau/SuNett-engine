@@ -2,6 +2,9 @@ import type { MeasureBounds } from "../../types/UI/measureBounds";
 import type { MeasureContext } from "../../types/UI/measureContext";
 import type { RenderPass } from "../../types/UI/renderPass";
 import { createSvgElement } from "./svg";
+import { annotationLevels } from "./annotationLevels";
+import { measureTextRows } from "./beatTextLayout";
+import { renderMeasureHeading } from "./measureHeadingRenderer";
 import { renderBarlines } from "./barlineRenderer";
 import { measureFragmentNotes } from "./measureFragments";
 import {
@@ -82,8 +85,30 @@ export function renderMeasure(
       pass.song.measure_headers[measureContext.index - 1],
     );
 
+  const rowLayouts = layout.measureLayouts.filter(
+    (candidate) => candidate.row === measureLayout.row,
+  );
+  const annotations = annotationLevels(
+    rowLayouts.map(
+      ({ measureIndex }) =>
+        measureContext.trackMeasures?.[measureIndex ?? -1] ??
+        measureContext.measure,
+    ),
+    pass.metrics.fontSize,
+    pass.labelFontSize,
+    measureTextRows(measureContext.measure, width, pass.labelFontSize),
+  );
   if (!fragment?.part) {
     renderMeasureIndex(labelsGroup, measureContext, x, y);
+    const heading = pass.headings?.get(measureContext.index);
+    if (heading) {
+      renderMeasureHeading(
+        labelsGroup,
+        bounds,
+        heading,
+        annotations.markerOffset,
+      );
+    }
   }
   renderStringLines(
     stringsGroup,
@@ -109,12 +134,8 @@ export function renderMeasure(
     fragment,
   });
 
-  const rowRightX = layout.measureLayouts.reduce(
-    (right, candidate) =>
-      candidate.row === measureLayout.row
-        ? Math.max(right, candidate.x + candidate.width)
-        : right,
-    0,
+  const rowRightX = Math.max(
+    ...rowLayouts.map((candidate) => candidate.x + candidate.width),
   );
 
   const previousMeasureNotes =
@@ -144,6 +165,7 @@ export function renderMeasure(
       isRowEnd && nextMeasureContext
         ? measureFragmentNotes(nextMeasureContext.measure, nextLayout?.fragment)
         : undefined,
+    annotations,
     showTimeSignature,
     lyrics: pass.lyricsByMeasure.get(measureContext.index) ?? [],
     rowRightX,

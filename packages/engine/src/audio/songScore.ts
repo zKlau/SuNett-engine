@@ -1,5 +1,6 @@
 import type { Beat } from "../types/beats/beat";
 import type { Duration } from "../types/duration";
+import type { Measure } from "../types/measure";
 import type { Note } from "../types/note";
 import type { Song } from "../types/song";
 import type { Track } from "../types/track";
@@ -9,6 +10,7 @@ import type {
   SongTimeline,
 } from "../utils/timing/measureTimeline";
 import { buildSongTimeline } from "../utils/timing/measureTimeline";
+import { voiceBeatLengths } from "../utils/timing/beatLengths";
 import { resolveTrackProgram } from "./trackInstrument";
 
 const TICKS_PER_QUARTER = 960;
@@ -78,6 +80,7 @@ type VoiceCompilationContext = {
   timing: MeasureTiming;
   quarterMs: number;
   measureStart?: number;
+  measure: Measure;
   voice: Voice;
   voiceIndex: number;
   previousNotes: Map<string, SynthNote>;
@@ -153,6 +156,7 @@ function compileTrackNotes(
         timing,
         quarterMs,
         measureStart: measure.start,
+        measure,
         voice,
         voiceIndex,
         previousNotes,
@@ -163,15 +167,20 @@ function compileTrackNotes(
 }
 
 function compileVoiceNotes(context: VoiceCompilationContext): void {
-  const { voice, timing, quarterMs, measureStart } = context;
+  const { measure, voice, timing, quarterMs, measureStart } = context;
+  const beatLengths = voiceBeatLengths(measure, voice);
   let cursor = timing.startMs;
 
-  for (const beat of voice.beats) {
+  for (let beatIndex = 0; beatIndex < voice.beats.length; beatIndex++) {
+    const { grace, length: wholeNotes } = beatLengths[beatIndex];
+    const beat = grace
+      ? withoutGraceEffects(voice.beats[beatIndex])
+      : voice.beats[beatIndex];
     if (beat.status === "Empty") {
       continue;
     }
 
-    const length = durationInQuarters(beat.duration) * quarterMs;
+    const length = wholeNotes * 4 * quarterMs;
     if (
       Number.isFinite(beat.start) &&
       Number.isFinite(measureStart) &&
@@ -191,6 +200,16 @@ function compileVoiceNotes(context: VoiceCompilationContext): void {
 
     compileBeatNotes(context, beat, startMs, length);
   }
+}
+
+function withoutGraceEffects(beat: Beat): Beat {
+  return {
+    ...beat,
+    notes: beat.notes.map((note) => ({
+      ...note,
+      effect: { ...note.effect, grace: undefined },
+    })),
+  };
 }
 
 function compileBeatNotes(

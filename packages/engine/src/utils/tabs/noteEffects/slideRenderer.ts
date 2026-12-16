@@ -2,6 +2,7 @@ import { TabsRendererConstants as constants } from "../../../constants/tabRender
 import type {
   EffectRenderState,
   NoteEffectsRenderRequest,
+  PositionedNote,
 } from "../../../types/UI/noteEffectsRender";
 import {
   collectEffectBeats,
@@ -127,17 +128,24 @@ function slidePath(
     return `M ${rightEdge} ${context.y} L ${rightEdge + length} ${context.y + offset}`;
   }
   if ((slide === "ShiftSlideTo" || slide === "LegatoSlideTo") && state.next) {
-    const endX = noteEdgeX(state.next, -1);
-    if (endX <= rightEdge) {
-      return undefined;
-    }
-    const direction =
-      state.next.displayValue >= state.entry.displayValue ? 1 : -1;
-    return `M ${rightEdge} ${context.y + direction * (height / 2)} L ${endX} ${
-      state.next.context.y - direction * (height / 2)
-    }`;
+    return slideLine(state.entry, state.next, height);
   }
   return undefined;
+}
+
+export function slideLine(
+  source: PositionedNote,
+  target: PositionedNote,
+  height: number = constants.NOTE_EFFECT_SLIDE_HEIGHT,
+): string | undefined {
+  const startX = noteEdgeX(source, 1, constants.NOTE_EFFECT_SLIDE_GAP);
+  const endX = noteEdgeX(target, -1, constants.NOTE_EFFECT_SLIDE_GAP);
+  if (endX <= startX) {
+    return undefined;
+  }
+  const direction = target.displayValue >= source.displayValue ? 1 : -1;
+  const offset = direction * (height / 2);
+  return `M ${startX} ${source.context.y + offset} L ${endX} ${target.context.y - offset}`;
 }
 
 function slideLength(

@@ -3,7 +3,7 @@ import type { Measure } from "../../types/measure";
 import type { Track } from "../../types/track";
 import type { MeasureTiming, SongTimeline } from "./measureTimeline";
 import { measureLengthInWholeNotes } from "./measureTimeline";
-import { durationInWholeNotes } from "./durationLength";
+import { voiceBeatLengths } from "./beatLengths";
 
 /** Where one beat of one voice sits in song time. */
 export type BeatTiming = {
@@ -77,12 +77,9 @@ export function voiceBeatSpans(
   const wholeNoteMs = timing.durationMs / measureLengthInWholeNotes(measure);
   return measure.voices.map((voice) => {
     let cursorMs = timing.startMs;
-    return voice.beats.map((beat) => {
+    return voiceBeatLengths(measure, voice).map(({ length }) => {
       const startMs = Math.min(cursorMs, timing.endMs);
-      const endMs = Math.min(
-        cursorMs + durationInWholeNotes(beat.duration) * wholeNoteMs,
-        timing.endMs,
-      );
+      const endMs = Math.min(cursorMs + length * wholeNoteMs, timing.endMs);
       cursorMs = endMs;
       return { startMs, endMs };
     });

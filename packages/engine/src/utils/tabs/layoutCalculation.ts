@@ -7,14 +7,21 @@ import type { normalizeOptions } from "./tabsOptionsNormalizer";
 import { measureBeatMinimumWidths } from "./notesLayout";
 import { resolveNoteMetrics } from "./noteMetrics";
 import { shouldRenderTimeSignature } from "./measureContentRenderer";
-import { resolveMeasureBottomPadding } from "./measureVerticalLayout";
+import {
+  firstRowExtent,
+  resolveMeasureBottomPadding,
+} from "./measureVerticalLayout";
 import type { MeasureAnnotations } from "./measureVerticalLayout";
-import { measureStartPadding, splitMeasure } from "./measureFragments";
+import {
+  measureMinimumContentWidth,
+  measureStartPadding,
+  splitMeasure,
+} from "./measureFragments";
 
 type RendererConfig = ReturnType<typeof normalizeOptions>;
 type MeasureWidth = Pick<
   MeasureLayout,
-  "width" | "measurePosition" | "fragment"
+  "width" | "measurePosition" | "measureIndex" | "fragment"
 >;
 
 export class LayoutCalculation {
@@ -57,6 +64,7 @@ export class LayoutCalculation {
 
     return measureWeights.flatMap((weight, measurePosition) => {
       const context = measures[measurePosition];
+      const { index: measureIndex } = context;
       const showTimeSignature = shouldRenderTimeSignature(
         context,
         measurePosition === 0,
@@ -70,12 +78,7 @@ export class LayoutCalculation {
       const minContentWidth =
         measureStartPadding(showTimeSignature) +
         constants.MEASURE_CONTENT_PADDING_END +
-        Math.max(
-          0,
-          ...minimums.map((widths) =>
-            widths.reduce((sum, width) => sum + width, 0),
-          ),
-        );
+        measureMinimumContentWidth(context.measure, minimums);
       const width = Math.max(
         clamp(baseMeasureWidth * (weight / averageWeight), minWidth, maxWidth),
         minContentWidth,
@@ -91,11 +94,12 @@ export class LayoutCalculation {
           return fragments.map((fragment) => ({
             width: availableWidth,
             measurePosition,
+            measureIndex,
             fragment,
           }));
         }
       }
-      return [{ width, measurePosition }];
+      return [{ width, measurePosition, measureIndex }];
     });
   }
 
@@ -120,12 +124,10 @@ export class LayoutCalculation {
     );
   }
 
-  private calculateMeasureLayouts(
+  private groupIntoRows(
     measureWidths: MeasureWidth[],
     availableWidth: number,
-    measureHeight: number,
-    tuningGutter: number,
-  ): MeasureLayout[] {
+  ): MeasureWidth[][] {
     const measureRows: MeasureWidth[][] = [];
     let currentRow: MeasureWidth[] = [];
     let currentRowWidth = 0;
@@ -163,16 +165,23 @@ export class LayoutCalculation {
     if (currentRow.length > 0) {
       measureRows.push(currentRow);
     }
+    return measureRows;
+  }
 
-    const measureLayouts = measureRows.flatMap((measureRow, row) => {
+  private calculateMeasureLayouts(
+    measureRows: MeasureWidth[][],
+    availableWidth: number,
+    measureHeight: number,
+    offset: { left: number; top: number },
+  ): MeasureLayout[] {
+    return measureRows.flatMap((measureRow, row) => {
       const rowWidth = this.getRowWidth(measureRow, this.config.measureGap);
 
       const extraMeasureWidth =
         Math.max(0, availableWidth - rowWidth) / measureRow.length;
 
-      let x = this.config.paddingX + tuningGutter;
-      const y =
-        this.config.paddingY + row * (measureHeight + this.config.rowGap);
+      let x = offset.left;
+      const y = offset.top + row * (measureHeight + this.config.rowGap);
 
       return measureRow.map((measure) => {
         const width = measure.width + extraMeasureWidth;
@@ -188,7 +197,6 @@ export class LayoutCalculation {
         return measureLayout;
       });
     });
-    return measureLayouts;
   }
 
   public calculateLayout(svgWidth: number, measures: MeasureContext[]) {
@@ -228,26 +236,42 @@ export class LayoutCalculation {
       ? constants.PERCUSSION_LINE_COUNT
       : this.track.strings.length || constants.DEFAULT_STRING_COUNT;
 
-    const bottomPadding = resolveMeasureBottomPadding(
-      this.track,
-      this.config,
-      this.annotations,
-    );
-    const measureHeight: number =
-      constants.MEASURE_TOP_PADDING +
-      stringSpacing * (stringCount - 1) +
-      bottomPadding;
-
     const totalMeasureWidths = this.calculateMeasureWidths(
       measures,
       measureWidth,
       availableWidth,
     );
+    const measureRows = this.groupIntoRows(totalMeasureWidths, availableWidth);
+
+    const bottomPadding = resolveMeasureBottomPadding(this.track, this.config, {
+      ...this.annotations,
+      rows: measureRows.map((row) =>
+        row.flatMap(({ measureIndex }) => measureIndex ?? []),
+      ),
+    });
+    const measureHeight: number =
+      constants.MEASURE_TOP_PADDING +
+      stringSpacing * (stringCount - 1) +
+      bottomPadding;
+
+    const paddingY = Math.max(
+      this.config.paddingY,
+      Math.ceil(
+        firstRowExtent(
+          (measureRows[0] ?? []).flatMap(({ measureIndex = -1, width }) => {
+            const measure = this.track.measures[measureIndex];
+            return measure ? [{ measure, width, index: measureIndex }] : [];
+          }),
+          this.config,
+          this.annotations,
+        ) - constants.MEASURE_TOP_PADDING,
+      ),
+    );
     const measureLayouts: MeasureLayout[] = this.calculateMeasureLayouts(
-      totalMeasureWidths,
+      measureRows,
       availableWidth,
       measureHeight,
-      tuningGutter,
+      { left: this.config.paddingX + tuningGutter, top: paddingY },
     );
 
     const contentWidth: number = measureLayouts.reduce(
@@ -273,7 +297,7 @@ export class LayoutCalculation {
       contentWidth,
       measureGap: this.config.measureGap,
       paddingX: this.config.paddingX,
-      paddingY: this.config.paddingY,
+      paddingY,
       rowCount,
       stringCount,
       tuningGutter,

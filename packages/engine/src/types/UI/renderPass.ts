@@ -1,4 +1,5 @@
 import type { Song } from "../song";
+import type { MeasureHeading } from "../../utils/tabs/measureHeadings";
 import type { LyricsByMeasure } from "./measureNotationRender";
 import type { NoteMetrics } from "./noteMetrics";
 import type { PositionedNote } from "./noteEffectsRender";
@@ -17,6 +18,7 @@ export type RenderPass = {
   stringOffset: number;
   tuningLabels: string[];
   lyricsByMeasure: LyricsByMeasure;
+  headings?: ReadonlyMap<number, MeasureHeading>;
   previousMeasureIndex?: number;
   previousMeasureRow?: number;
   previousNotes: PositionedNote[];

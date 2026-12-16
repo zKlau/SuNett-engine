@@ -116,3 +116,8 @@ export function noteCurveAnchor(note: PositionedNote, direction: -1 | 1) {
       direction * (note.glyphHeight / 2 + constants.NOTE_EFFECT_NOTE_GAP),
   };
 }
+
+export function isLastVoiceBeat({ context }: PositionedNote): boolean {
+  const { beats } = context.measure.voices[context.voiceIndex];
+  return context.beatIndex === beats.length - 1;
+}

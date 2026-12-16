@@ -1,3 +1,4 @@
+import type { AnnotationLevels } from "../../utils/tabs/annotationLevels";
 import type { LyricSyllable } from "./measureNotationRender";
 import type { Measure } from "../measure";
 import type { MeasureBounds } from "./measureBounds";
@@ -24,6 +25,7 @@ export type MeasureContentRenderRequest = {
   previousMeasureNotes: PositionedNote[];
   nextMeasure?: Measure;
   nextRowMeasure?: Measure;
+  annotations?: AnnotationLevels;
   showTimeSignature: boolean;
   lyrics: LyricSyllable[];
   rowRightX?: number;

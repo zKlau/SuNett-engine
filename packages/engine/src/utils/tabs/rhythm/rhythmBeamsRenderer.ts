@@ -1,61 +1,31 @@
 import { TabsRendererConstants as constants } from "../../../constants/tabRendererConstants";
 import type { Beat } from "../../../types/beats/beat";
+import type { Measure } from "../../../types/measure";
 import type { RhythmBeat } from "../../../types/UI/rhythmRender";
-import { appendRhythmGroup, tupletKey } from "./rhythmGroups";
-import { createRhythmPath } from "./rhythmSvg";
+import { collectBeamGroups } from "./rhythmGroups";
+import { createFlagPath, createRhythmPath } from "./rhythmSvg";
 
 export function renderBeamGroups(
   parent: SVGGElement,
+  measure: Measure,
   beats: RhythmBeat[],
   baseline: number,
 ) {
-  const groups: RhythmBeat[][] = [];
-  let group: RhythmBeat[] = [];
-  let quarterProgress = 0;
-  let previousTuplet = "";
-
-  beats.forEach((entry) => {
-    const beamable =
-      entry.beat.status !== "Empty" &&
-      (entry.beat.duration.value >= 8 || entry.beat.display?.force_beam);
-    const mustBreak = entry.beat.display?.break_beam;
-    const currentTuplet = tupletKey(entry.beat);
-    const crossesTupletBoundary =
-      group.length > 0 &&
-      currentTuplet !== previousTuplet &&
-      (currentTuplet !== "" || previousTuplet !== "");
-
-    if (crossesTupletBoundary || !beamable || mustBreak) {
-      appendRhythmGroup(groups, group);
-      group = [];
-    }
-    if (beamable) {
-      group.push(entry);
-    }
-    if (entry.beat.status !== "Empty") {
-      quarterProgress += quarterLength(entry.beat);
-    }
-    previousTuplet = currentTuplet;
-
-    if (quarterProgress >= constants.RHYTHM_BEAM_GROUP_QUARTERS) {
-      appendRhythmGroup(groups, group);
-      group = [];
-      quarterProgress %= constants.RHYTHM_BEAM_GROUP_QUARTERS;
-    }
-  });
-  appendRhythmGroup(groups, group);
-
-  groups.forEach((entries) => {
+  collectBeamGroups(measure, beats).forEach((entries) => {
     const sounding = entries.filter(({ beat }) => beat.status === "Normal");
-    if (sounding.length === 0) {
-      return;
-    }
     if (sounding.length === 1) {
       renderFlags(parent, sounding[0], baseline);
-      return;
+    } else if (sounding.length > 1) {
+      renderBeamGroup(parent, sounding, baseline);
     }
-    renderBeamGroup(parent, entries, baseline);
   });
+}
+
+export function beamLevel(beat: Beat): number {
+  if (beat.duration.value < 8) {
+    return 0;
+  }
+  return Math.max(1, Math.floor(Math.log2(beat.duration.value / 4)));
 }
 
 function renderBeamGroup(
@@ -63,65 +33,85 @@ function renderBeamGroup(
   beats: RhythmBeat[],
   baseline: number,
 ) {
-  const sounding = beats.filter(({ beat }) => beat.status === "Normal");
-  const first = sounding[0];
-  const last = sounding[sounding.length - 1];
-  parent.append(
-    createRhythmPath(
-      `M ${first.layout.x} ${baseline} H ${last.layout.x}`,
-      "rhythm-beam",
-      constants.RHYTHM_BEAM_WIDTH,
-    ),
+  const halfBeam = constants.RHYTHM_BEAM_WIDTH / 2;
+  appendBeam(
+    parent,
+    beats[0].layout.x,
+    beats[beats.length - 1].layout.x,
+    baseline - halfBeam,
   );
 
   const maxLevel = Math.max(...beats.map(({ beat }) => beamLevel(beat)));
   for (let level = 2; level <= maxLevel; level += 1) {
-    const y = baseline + (level - 1) * constants.RHYTHM_SECONDARY_BEAM_GAP;
-    for (let index = 0; index < beats.length - 1; index += 1) {
-      const left = beats[index];
-      const right = beats[index + 1];
-      if (beamLevel(left.beat) < level || beamLevel(right.beat) < level) {
-        continue;
-      }
-      parent.append(
-        createRhythmPath(
-          `M ${left.layout.x} ${y} H ${right.layout.x}`,
-          "rhythm-beam rhythm-beam-secondary",
-          constants.RHYTHM_BEAM_WIDTH,
-        ),
-      );
+    const y =
+      baseline - halfBeam - (level - 1) * constants.RHYTHM_SECONDARY_BEAM_GAP;
+    secondaryBeams(beats, level).forEach(([startX, endX]) => {
+      appendBeam(parent, startX, endX, y, "rhythm-beam-secondary");
+    });
+  }
+}
+
+function secondaryBeams(
+  beats: RhythmBeat[],
+  level: number,
+): [number, number][] {
+  const beams: [number, number][] = [];
+  let first = -1;
+
+  beats.forEach(({ beat }, index) => {
+    if (beamLevel(beat) < level) {
+      return;
     }
-  }
+    if (first < 0) {
+      first = index;
+    }
+    const next = beats[index + 1];
+    if (next && beamLevel(next.beat) >= level) {
+      return;
+    }
+    beams.push(
+      first === index
+        ? beamStub(beats, index)
+        : [beats[first].layout.x, beats[index].layout.x],
+    );
+    first = -1;
+  });
+  return beams;
 }
 
-function quarterLength(beat: Beat): number {
-  let length = 4 / Math.max(1, beat.duration.value);
-  if (beat.duration.dotted) {
-    length *= 1.5;
-  }
-  if (beat.duration.double_dotted) {
-    length *= 1.75;
-  }
-  const enters = Math.max(1, beat.duration.tuplet_enters);
-  const times = Math.max(1, beat.duration.tuplet_times);
-  return length * (times / enters);
+function beamStub(beats: RhythmBeat[], index: number): [number, number] {
+  const x = beats[index].layout.x;
+  const neighbour = beats[index - 1] ?? beats[index + 1];
+  const length = Math.min(
+    constants.RHYTHM_BEAM_STUB_LENGTH,
+    Math.abs(neighbour.layout.x - x) / 2,
+  );
+  return index === 0 ? [x, x + length] : [x - length, x];
 }
 
-function renderFlags(parent: SVGGElement, entry: RhythmBeat, baseline: number) {
+function appendBeam(
+  parent: SVGGElement,
+  startX: number,
+  endX: number,
+  y: number,
+  modifier?: string,
+) {
   parent.append(
     createRhythmPath(
-      `M ${entry.layout.x} ${baseline} H ${
-        entry.layout.x + constants.RHYTHM_FLAG_WIDTH
-      }`,
-      "rhythm-flag",
+      `M ${startX} ${y} H ${endX}`,
+      modifier ? `rhythm-beam ${modifier}` : "rhythm-beam",
       constants.RHYTHM_BEAM_WIDTH,
     ),
   );
 }
 
-function beamLevel(beat: Beat): number {
-  if (beat.duration.value < 8) {
-    return 0;
+function renderFlags(parent: SVGGElement, entry: RhythmBeat, baseline: number) {
+  for (let level = 0; level < beamLevel(entry.beat); level += 1) {
+    parent.append(
+      createFlagPath(
+        entry.layout.x,
+        baseline - level * constants.RHYTHM_FLAG_GAP,
+      ),
+    );
   }
-  return Math.max(1, Math.floor(Math.log2(beat.duration.value / 4)));
 }

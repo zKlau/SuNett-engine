@@ -2,7 +2,7 @@ import { TabsRendererConstants as constants } from "../../constants/tabRendererC
 import type { Measure } from "../../types/measure";
 import type { BeatLayout } from "../../types/UI/noteLayout";
 import type { BeatColumn, MeasureFragment } from "../../types/UI/tabLayout";
-import { durationInWholeNotes } from "../timing/durationLength";
+import { voiceBeatLengths } from "../timing/beatLengths";
 import { measureLengthInWholeNotes } from "../timing/measureTimeline";
 import { fitBeatWidths } from "./notesLayout";
 
@@ -41,6 +41,55 @@ export function splitMeasure(
     start = end;
   }
   return fragments.length > 1 ? fragments : [];
+}
+
+export function layoutVoiceColumns(
+  measure: Measure,
+  minimumWidths: number[][],
+  startX: number,
+  availableWidth: number,
+): BeatLayout[] {
+  const { columns, duration } = measureColumns(measure, minimumWidths);
+  return layoutFragmentBeats(
+    {
+      part: 0,
+      last: true,
+      start: 0,
+      end: 1,
+      columns: columns.map((column) => ({
+        ...column,
+        time: column.time / duration,
+      })),
+    },
+    startX,
+    availableWidth,
+  );
+}
+
+export function measureMinimumContentWidth(
+  measure: Measure,
+  minimumWidths: number[][],
+): number {
+  if (!hasParallelVoices(measure)) {
+    return Math.max(
+      0,
+      ...minimumWidths.map((widths) =>
+        widths.reduce((sum, width) => sum + width, 0),
+      ),
+    );
+  }
+  return measureColumns(measure, minimumWidths).columns.reduce(
+    (sum, column) => sum + column.minWidth,
+    0,
+  );
+}
+
+export function hasParallelVoices(measure: Measure): boolean {
+  return (
+    measure.voices.filter((voice) =>
+      voice.beats.some((beat) => beat.status !== "Empty"),
+    ).length > 1
+  );
 }
 
 export function layoutFragmentBeats(
@@ -100,16 +149,16 @@ function measureColumns(measure: Measure, minimumWidths: number[][]) {
   let duration = measureLengthInWholeNotes(measure);
   measure.voices.forEach((voice, voiceIndex) => {
     let time = 0;
-    voice.beats.forEach((beat, beatIndex) => {
+    voiceBeatLengths(measure, voice).forEach(({ length, grace }, beatIndex) => {
       const key = Math.round(time / TIME_PRECISION);
       const column = columns.get(key) ?? { time, minWidth: 0, beats: [] };
-      column.beats.push({ voiceIndex, beatIndex });
+      column.beats.push({ voiceIndex, beatIndex, ...(grace && { grace }) });
       column.minWidth = Math.max(
         column.minWidth,
         minimumWidths[voiceIndex][beatIndex],
       );
       columns.set(key, column);
-      time += durationInWholeNotes(beat.duration);
+      time += length;
     });
     duration = Math.max(duration, time);
   });
