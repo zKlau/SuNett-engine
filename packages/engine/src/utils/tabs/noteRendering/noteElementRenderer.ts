@@ -1,5 +1,6 @@
 import { TabsRendererConstants as constants } from "../../../constants/tabRendererConstants";
 import { ThemeVariables, themeVar } from "../../../theme/variables";
+import type { GraceEffect } from "../../../types/notes/effects/grace";
 import type { Note } from "../../../types/note";
 import type { NoteMetrics } from "../../../types/UI/noteMetrics";
 import type { NoteRenderContext } from "../../../types/UI/noteRenderContext";
@@ -44,6 +45,10 @@ export function resolveGlyphWidth(
 export function noteLabel(note: Note, tiedValue?: number): string {
   const value = note.kind === "Dead" ? "x" : `${tiedValue ?? note.value}`;
   return note.effect?.ghost_note || note.kind === "Tie" ? `(${value})` : value;
+}
+
+export function graceLabel(grace: GraceEffect): string {
+  return grace.is_dead ? "x" : `${grace.fret}`;
 }
 
 function buildDefaultNote(
@@ -107,6 +112,9 @@ function modifierClasses(note: Note, prefix: string): string {
   }
   if (note.effect?.ghost_note) {
     modifiers.push(`${prefix}--ghost`);
+  }
+  if (note.effect?.grace) {
+    modifiers.push(`${prefix}--grace`);
   }
   if (note.effect?.hammer) {
     modifiers.push(`${prefix}--hammer`);

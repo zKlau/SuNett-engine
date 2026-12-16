@@ -3,4 +3,5 @@ export type BeatLayout = {
   voiceIndex: number;
   x: number;
   width: number;
+  grace?: boolean;
 };

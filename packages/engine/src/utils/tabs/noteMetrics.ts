@@ -23,3 +23,10 @@ export function resolveNoteMetrics(
       options.backgroundHeight ?? fontSize * constants.NOTE_BACKGROUND_RATIO,
   };
 }
+
+export function graceNoteMetrics(metrics: NoteMetrics): NoteMetrics {
+  return {
+    fontSize: metrics.fontSize * constants.GRACE_NOTE_SCALE,
+    backgroundHeight: metrics.backgroundHeight * constants.GRACE_NOTE_SCALE,
+  };
+}

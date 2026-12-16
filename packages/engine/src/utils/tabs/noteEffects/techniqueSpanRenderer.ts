@@ -7,7 +7,7 @@ import type {
   PositionedNote,
   SpanRenderConfig,
 } from "../../../types/UI/noteEffectsRender";
-import { collectEffectBeats } from "./effectLayout";
+import { collectEffectBeats, isLastVoiceBeat } from "./effectLayout";
 import {
   createEffectGroup,
   createMutedEffectPath,
@@ -16,24 +16,8 @@ import {
 } from "./effectSvg";
 
 export function renderTechniqueSpans(request: NoteEffectsRenderRequest) {
-  const configs: SpanRenderConfig[] = [
-    {
-      effect: "palm-mute",
-      label: "P. M.",
-      active: ({ context }) => context.note.effect.palm_mute,
-      lineOnSingle: false,
-    },
-    {
-      effect: "let-ring",
-      label: "let ring",
-      active: ({ context }) => context.note.effect.let_ring,
-      lineOnSingle: true,
-    },
-  ];
-
-  configs.forEach((config, lane) => {
-    const spans = collectEffectSpans(request.notes, config.active);
-    spans.forEach((span) => {
+  request.spans.forEach((config, lane) => {
+    collectEffectSpans(request.notes, config.active).forEach((span) => {
       renderTechniqueSpan(request, config, span, lane);
     });
   });
@@ -53,7 +37,7 @@ function collectEffectSpans(
     let end: EffectBeat | undefined;
 
     voiceBeats.forEach((beat) => {
-      const isActive = beat.notes.some(active);
+      const isActive = beat.notes.some(({ context }) => active(context.note));
       const isConsecutive =
         end !== undefined && beat.beatIndex === end.beatIndex + 1;
 
@@ -101,42 +85,73 @@ function renderTechniqueSpan(
   };
   const group = createEffectGroup(state, config.effect);
   const fontSize = effectFontSize(context.fontSize);
-  const y =
-    request.spanY +
-    lane *
-      (constants.NOTE_EFFECT_TEXT_OFFSET +
-        constants.NOTE_EFFECT_SPAN_END_CAP_HEIGHT);
+  const y = request.spanY - lane * constants.NOTE_EFFECT_SPAN_LANE_HEIGHT;
+  const continued = continuesFromPrevious(request, config, span);
+  const continues = continuesToNext(request, config, span);
   const labelWidth =
     config.label.length *
     fontSize *
     constants.NOTE_EFFECT_SPAN_LABEL_WIDTH_RATIO;
   const startX = span.start.x - labelWidth / 2;
-  const label = createSpanText(config.label, startX, y, fontSize);
   const isSingle = span.start === span.end;
 
   group.setAttribute("data-start-beat", `${span.start.beatIndex}`);
   group.setAttribute("data-end-beat", `${span.end.beatIndex}`);
-  group.append(label);
+  if (!continued) {
+    group.append(createSpanText(config.label, startX, y, fontSize));
+  }
 
-  if (!isSingle || config.lineOnSingle) {
-    const lineStart =
-      startX + labelWidth + constants.NOTE_EFFECT_SPAN_LABEL_GAP;
-    const lineEnd = Math.max(
-      lineStart + constants.NOTE_EFFECT_DASH_LENGTH,
-      span.end.x + span.end.width / 2,
-    );
+  if (!isSingle || config.lineOnSingle || continued || continues) {
+    const lineStart = continued
+      ? request.measureStartX
+      : startX + labelWidth + constants.NOTE_EFFECT_SPAN_LABEL_GAP;
+    const lineEnd = continues
+      ? request.measureEndX
+      : Math.max(
+          lineStart + constants.NOTE_EFFECT_DASH_LENGTH,
+          span.end.x + span.end.notes[0].glyphWidth / 2,
+        );
     const line = createMutedEffectPath(`M ${lineStart} ${y} H ${lineEnd}`);
     line.setAttribute(
       "stroke-dasharray",
       `${constants.NOTE_EFFECT_DASH_LENGTH} ${constants.NOTE_EFFECT_DASH_GAP}`,
     );
-    const cap = createMutedEffectPath(
-      `M ${lineEnd} ${
-        y - constants.NOTE_EFFECT_SPAN_END_CAP_HEIGHT / 2
-      } V ${y + constants.NOTE_EFFECT_SPAN_END_CAP_HEIGHT / 2}`,
-    );
-    group.append(line, cap);
+    group.append(line);
+    if (!continues) {
+      const halfCap = constants.NOTE_EFFECT_SPAN_END_CAP_HEIGHT / 2;
+      group.append(
+        createMutedEffectPath(`M ${lineEnd} ${y - halfCap} V ${y + halfCap}`),
+      );
+    }
   }
 
   request.parent.append(group);
+}
+
+function continuesFromPrevious(
+  { previousNotes = [] }: NoteEffectsRenderRequest,
+  config: SpanRenderConfig,
+  { start }: EffectSpan,
+): boolean {
+  return (
+    start.beatIndex === 0 &&
+    previousNotes.some(
+      (note) =>
+        note.context.voiceIndex === start.voiceIndex &&
+        isLastVoiceBeat(note) &&
+        config.active(note.context.note),
+    )
+  );
+}
+
+function continuesToNext(
+  { nextMeasure }: NoteEffectsRenderRequest,
+  config: SpanRenderConfig,
+  { end }: EffectSpan,
+): boolean {
+  const nextBeat = nextMeasure?.voices[end.voiceIndex]?.beats[0];
+  return (
+    isLastVoiceBeat(end.notes[0]) &&
+    Boolean(nextBeat?.notes.some(config.active))
+  );
 }

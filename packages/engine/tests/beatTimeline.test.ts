@@ -34,6 +34,11 @@ function timelineOf(measures: Measure[], tempo = 120) {
 }
 
 describe("durationInWholeNotes", () => {
+  it("ignores the single dot of a double-dotted note", () => {
+    const duration = makeDuration({ dotted: true, double_dotted: true });
+    expect(durationInWholeNotes(duration)).toBe(0.4375);
+  });
+
   it("accounts for dots and tuplets", () => {
     expect(durationInWholeNotes(makeDuration({ value: 4 }))).toBe(0.25);
     expect(durationInWholeNotes(makeDuration({ value: 8, dotted: true }))).toBe(

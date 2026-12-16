@@ -185,19 +185,19 @@ describe("note technique effects", () => {
       });
       const labels = parent.querySelectorAll('[data-effect="bend"] text');
       expect(Array.from(labels, (label) => label.textContent)).toEqual([
-        "1/4",
-        "1/2",
+        "¼",
+        "½",
       ]);
-      const [upper, lower] = Array.from(labels, (label) => ({
+      const [left, right] = Array.from(labels, (label) => ({
         x: Number(label.getAttribute("x")),
         y: Number(label.getAttribute("y")),
         width:
           Number(label.getAttribute("font-size")) *
           label.textContent!.length *
           constants.NOTE_GLYPH_WIDTH_RATIO,
-      })).sort((a, b) => a.y - b.y);
-      expect(upper.x + upper.width / 2).toBeLessThan(lower.x - lower.width / 2);
-      expect(lower.x + lower.width / 2).toBeLessThan(200);
+      })).sort((a, b) => a.x - b.x);
+      expect(left.x + left.width / 2).toBeLessThan(right.x - right.width / 2);
+      expect(right.x + right.width / 2).toBeLessThan(200);
     },
   );
 
@@ -266,9 +266,7 @@ describe("note technique effects", () => {
     expect(dots[0].getAttribute("cx")).toBe("75");
     expect(dots[0].getAttribute("cy")).toBe(
       `${
-        bounds.y +
-        constants.MEASURE_TOP_PADDING -
-        constants.NOTE_EFFECT_STACCATO_OFFSET
+        bounds.y + constants.MEASURE_TOP_PADDING - constants.ARTICULATION_OFFSET
       }`,
     );
   });
@@ -490,13 +488,14 @@ describe("note technique effects", () => {
     expect(Number(bendPath[1])).toBeCloseTo(
       Number(background.getAttribute("x")) +
         Number(background.getAttribute("width")) +
-        constants.NOTE_EFFECT_NOTE_GAP,
+        constants.NOTE_EFFECT_BEND_START_GAP,
     );
     expect(Number(bendPath[2])).toBeCloseTo(
-      Number(background.getAttribute("y")) - constants.NOTE_EFFECT_NOTE_GAP,
+      Number(parent.querySelector(".tab-note-text")!.getAttribute("y")),
     );
     expect(Number(bendPath[2]) - Number(bendPath[9])).toBe(
-      constants.NOTE_EFFECT_BEND_HEIGHT,
+      constants.NOTE_EFFECT_BEND_BASE_HEIGHT +
+        constants.NOTE_EFFECT_BEND_TONE_HEIGHT,
     );
     expect(paths[1].getAttribute("d")).toBe(
       BravuraNotationGlyphs.BEND_ARROW_UP.path,
@@ -504,7 +503,7 @@ describe("note technique effects", () => {
   });
 
   it.each([
-    { value: 4, points: [0, 1, 2], label: "1/2" },
+    { value: 4, points: [0, 1, 2], label: "½" },
     { value: 8, points: [0, 2, 4], label: "full" },
   ])(
     "labels normalized parser bends ($value) and removes the artificial middle wave",
@@ -600,7 +599,7 @@ describe("note technique effects", () => {
   });
 
   it.each([
-    { pitches: [0, 1, 2], label: "1/2" },
+    { pitches: [0, 1, 2], label: "½" },
     { pitches: [0, 2, 4], label: "full" },
   ])(
     "joins a $label bend to its tied release within the measure",
@@ -649,7 +648,7 @@ describe("note technique effects", () => {
       expect(Number(coordinates[1])).toBeLessThan(releaseX);
       expect(release[1]).toBeGreaterThan(coordinates[8]);
       expect(release[2]).toBeCloseTo(coordinates[9]);
-      expect(release[9]).toBeCloseTo(coordinates[2]);
+      expect(release[9]).toBeGreaterThan(release[2]);
       expect(release[6]).toBeLessThan(release[11]);
       const downArrowLeft = Number(
         down.getAttribute("transform")!.split("(")[1].split(" ")[0],

@@ -13,11 +13,10 @@ export function durationInWholeNotes(duration: Duration): number {
   const base = 1 / Math.max(1, duration.value);
 
   let multiplier = 1;
-  if (duration.dotted) {
-    multiplier *= DOTTED_MULTIPLIER;
-  }
   if (duration.double_dotted) {
-    multiplier *= DOUBLE_DOTTED_MULTIPLIER;
+    multiplier = DOUBLE_DOTTED_MULTIPLIER;
+  } else if (duration.dotted) {
+    multiplier = DOTTED_MULTIPLIER;
   }
 
   const tupletEnters = Math.max(1, duration.tuplet_enters);

@@ -11,7 +11,12 @@ import type { NoteMetrics } from "../../types/UI/noteMetrics";
 import type { NoteRenderConfig } from "../../types/UI/notesRender";
 import { renderMeasureNotes } from "./notesRenderer";
 import { renderRhythm } from "./rhythmRenderer";
-import { layoutFragmentBeats, measureStartPadding } from "./measureFragments";
+import {
+  hasParallelVoices,
+  layoutFragmentBeats,
+  layoutVoiceColumns,
+  measureStartPadding,
+} from "./measureFragments";
 
 export function calculateMeasureBeatLayouts(
   measureContext: MeasureContext,
@@ -33,17 +38,23 @@ export function calculateMeasureBeatLayouts(
     return layoutFragmentBeats(fragment, bounds.x + startPadding, contentWidth);
   }
 
+  const { measure } = measureContext;
+  const minimumWidths = sizing
+    ? measureBeatMinimumWidths(measure, sizing.config, sizing.metrics)
+    : undefined;
+  if (hasParallelVoices(measure)) {
+    return layoutVoiceColumns(
+      measure,
+      minimumWidths ?? measure.voices.map((voice) => voice.beats.map(() => 0)),
+      bounds.x + startPadding,
+      contentWidth,
+    );
+  }
   return calculateBeatLayouts(
-    measureContext.measure,
+    measure,
     bounds.x + startPadding,
     contentWidth,
-    sizing
-      ? measureBeatMinimumWidths(
-          measureContext.measure,
-          sizing.config,
-          sizing.metrics,
-        )
-      : undefined,
+    minimumWidths,
   );
 }
 
@@ -72,6 +83,7 @@ export function renderMeasureContent(request: MeasureContentRenderRequest) {
     trackMeasures: request.measureContext.trackMeasures,
     nextMeasure: request.nextMeasure,
     nextRowMeasure: request.nextRowMeasure,
+    annotations: request.annotations,
   });
   const staffTop = request.bounds.y + constants.MEASURE_TOP_PADDING;
   const staffBottom =
@@ -95,6 +107,8 @@ export function renderMeasureContent(request: MeasureContentRenderRequest) {
     lyrics: request.lyrics,
     rowRightX: request.rowRightX,
     labelFontSize: request.labelFontSize,
+    textOffset: request.annotations?.textOffset,
+    nextMeasure: request.nextMeasure,
   });
 
   return positionedNotes;

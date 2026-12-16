@@ -1,10 +1,14 @@
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
+import type { Beat } from "../../types/beats/beat";
 import type { Measure } from "../../types/measure";
 import type { BeatLayout } from "../../types/UI/noteLayout";
 import type { NoteMetrics } from "../../types/UI/noteMetrics";
 import type { NoteRenderConfig } from "../../types/UI/notesRender";
-import { durationInWholeNotes } from "../timing/durationLength";
+import { sum } from "../functions/sum";
+import { voiceBeatLengths } from "../timing/beatLengths";
+import { graceNoteMetrics } from "./noteMetrics";
 import {
+  graceLabel,
   noteLabel,
   resolveGlyphWidth,
 } from "./noteRendering/noteElementRenderer";
@@ -14,8 +18,12 @@ export function measureBeatMinimumWidths(
   config: NoteRenderConfig,
   metrics: NoteMetrics,
 ): number[][] {
-  return measure.voices.map((voice) =>
-    voice.beats.map((beat) => {
+  return measure.voices.map((voice) => {
+    const beatLengths = voiceBeatLengths(measure, voice);
+    return voice.beats.map((beat, beatIndex) => {
+      if (beatLengths[beatIndex].grace) {
+        return graceBeatWidth(beat, config, metrics);
+      }
       const glyphWidth = Math.max(
         metrics.backgroundHeight,
         ...beat.notes.map((note) =>
@@ -41,8 +49,46 @@ export function measureBeatMinimumWidths(
         (hasSlide
           ? 2 * constants.NOTE_EFFECT_SLIDE_MIN_LENGTH +
             constants.NOTE_EFFECT_SLIDE_PAIR_GAP
-          : 0)
+          : 0) +
+        2 * leadingSymbolWidth(beat, config, metrics)
       );
+    });
+  });
+}
+
+function graceBeatWidth(
+  beat: Beat,
+  config: NoteRenderConfig,
+  metrics: NoteMetrics,
+): number {
+  const small = graceNoteMetrics(metrics);
+  return (
+    constants.GRACE_BEAT_GAP +
+    Math.max(
+      ...beat.notes.map((note) =>
+        resolveGlyphWidth(noteLabel(note), small.fontSize, config, small),
+      ),
+    )
+  );
+}
+
+function leadingSymbolWidth(
+  beat: Beat,
+  config: NoteRenderConfig,
+  metrics: NoteMetrics,
+): number {
+  const small = graceNoteMetrics(metrics);
+  return Math.max(
+    0,
+    ...beat.notes.map((note) => {
+      const grace = note.effect?.grace;
+      if (grace) {
+        return (
+          resolveGlyphWidth(graceLabel(grace), small.fontSize, config, small) +
+          constants.GRACE_NOTE_GAP
+        );
+      }
+      return note.effect?.harmonic ? constants.NOTE_EFFECT_HARMONIC_SIZE : 0;
     }),
   );
 }
@@ -62,10 +108,9 @@ export function calculateBeatLayouts(
       return [];
     }
 
-    const lengths = voice.beats.map((beat) =>
-      durationInWholeNotes(beat.duration),
-    );
-    const totalLength = lengths.reduce((sum, length) => sum + length, 0) || 1;
+    const beatLengths = voiceBeatLengths(measure, voice);
+    const lengths = beatLengths.map(({ length }) => length);
+    const totalLength = sum(lengths) || 1;
     const widths = fitBeatWidths(
       lengths,
       totalLength,
@@ -88,6 +133,7 @@ export function calculateBeatLayouts(
           ? beatStartX + width * constants.TIED_BEAT_POSITION_RATIO
           : beatStartX + width / 2,
         width,
+        ...(beatLengths[beatIndex].grace && { grace: true }),
       });
       cursor += width;
     });
@@ -103,10 +149,7 @@ export function fitBeatWidths(
 ): number[] {
   const widths = lengths.map(() => 0);
   const pending = new Set(lengths.map((_, index) => index));
-  let remainingWidth = Math.max(
-    availableWidth,
-    minimumWidths.reduce((sum, width) => sum + width, 0),
-  );
+  let remainingWidth = Math.max(availableWidth, sum(minimumWidths));
   let remainingLength = totalLength;
 
   while (pending.size > 0) {

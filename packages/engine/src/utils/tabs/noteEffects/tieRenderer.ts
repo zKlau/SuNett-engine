@@ -62,9 +62,8 @@ function drawTie(
   const left = source ? noteEdgeX(source, 1, 0) : request.measureStartX;
   const right = target ? noteEdgeX(target, -1, 0) : request.measureEndX;
   const gap = Math.min(constants.NOTE_EFFECT_NOTE_GAP, (right - left) / 4);
-  const edge = left + (source && source.labelVisible !== false ? gap : 0);
+  const start = left + (source && source.labelVisible !== false ? gap : 0);
   const end = right - (target && target.labelVisible !== false ? gap : 0);
-  const start = Math.max(edge, Math.min(source?.tieStartX ?? edge, end - gap));
   if (end <= start) {
     return;
   }

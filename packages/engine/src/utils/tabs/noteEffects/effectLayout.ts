@@ -3,6 +3,7 @@ import type {
   EffectBeat,
   PositionedNote,
 } from "../../../types/UI/noteEffectsRender";
+import type { Point } from "../../../types/UI/point";
 
 export function collectEffectBeats(notes: PositionedNote[]): EffectBeat[] {
   const beats: EffectBeat[] = [];
@@ -108,11 +109,29 @@ export function noteCurveDirection(
   return current.context.y === topY ? -1 : 1;
 }
 
-export function noteCurveAnchor(note: PositionedNote, direction: -1 | 1) {
+export function noteCurveAnchor(
+  note: PositionedNote,
+  direction: -1 | 1,
+): Point {
   return {
     x: note.context.x,
     y:
       note.context.y +
       direction * (note.glyphHeight / 2 + constants.NOTE_EFFECT_NOTE_GAP),
   };
+}
+
+export function slurControlY(
+  start: Point,
+  end: Point,
+  direction: -1 | 1,
+  height: number = constants.NOTE_EFFECT_SLUR_HEIGHT,
+): number {
+  const edge = direction < 0 ? Math.min : Math.max;
+  return edge(start.y, end.y) + direction * height;
+}
+
+export function isLastVoiceBeat({ context }: PositionedNote): boolean {
+  const { beats } = context.measure.voices[context.voiceIndex];
+  return context.beatIndex === beats.length - 1;
 }

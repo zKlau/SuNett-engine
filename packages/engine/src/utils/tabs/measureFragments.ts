@@ -2,7 +2,8 @@ import { TabsRendererConstants as constants } from "../../constants/tabRendererC
 import type { Measure } from "../../types/measure";
 import type { BeatLayout } from "../../types/UI/noteLayout";
 import type { BeatColumn, MeasureFragment } from "../../types/UI/tabLayout";
-import { durationInWholeNotes } from "../timing/durationLength";
+import { sum } from "../functions/sum";
+import { voiceBeatLengths } from "../timing/beatLengths";
 import { measureLengthInWholeNotes } from "../timing/measureTimeline";
 import { fitBeatWidths } from "./notesLayout";
 
@@ -33,14 +34,50 @@ export function splitMeasure(
       last,
       start: columns[start].time / duration,
       end: last ? 1 : columns[end].time / duration,
-      columns: columns.slice(start, end).map((column) => ({
-        ...column,
-        time: column.time / duration,
-      })),
+      columns: normalizeColumns(columns.slice(start, end), duration),
     });
     start = end;
   }
   return fragments.length > 1 ? fragments : [];
+}
+
+export function layoutVoiceColumns(
+  measure: Measure,
+  minimumWidths: number[][],
+  startX: number,
+  availableWidth: number,
+): BeatLayout[] {
+  const { columns, duration } = measureColumns(measure, minimumWidths);
+  return layoutFragmentBeats(
+    {
+      part: 0,
+      last: true,
+      start: 0,
+      end: 1,
+      columns: normalizeColumns(columns, duration),
+    },
+    startX,
+    availableWidth,
+  );
+}
+
+export function measureMinimumContentWidth(
+  measure: Measure,
+  minimumWidths: number[][],
+): number {
+  if (!hasParallelVoices(measure)) {
+    return Math.max(0, ...minimumWidths.map(sum));
+  }
+  const { columns } = measureColumns(measure, minimumWidths);
+  return sum(columns.map((column) => column.minWidth));
+}
+
+export function hasParallelVoices(measure: Measure): boolean {
+  return (
+    measure.voices.filter((voice) =>
+      voice.beats.some((beat) => beat.status !== "Empty"),
+    ).length > 1
+  );
 }
 
 export function layoutFragmentBeats(
@@ -53,7 +90,7 @@ export function layoutFragmentBeats(
     (column, index) => (columns[index + 1]?.time ?? end) - column.time,
   );
   const minimums = columns.map((column) => column.minWidth);
-  const minWidth = minimums.reduce((sum, width) => sum + width, 0);
+  const minWidth = sum(minimums);
   const widths =
     minWidth > availableWidth
       ? minimums.map((width) => (width / minWidth) * availableWidth)
@@ -100,16 +137,16 @@ function measureColumns(measure: Measure, minimumWidths: number[][]) {
   let duration = measureLengthInWholeNotes(measure);
   measure.voices.forEach((voice, voiceIndex) => {
     let time = 0;
-    voice.beats.forEach((beat, beatIndex) => {
+    voiceBeatLengths(measure, voice).forEach(({ length, grace }, beatIndex) => {
       const key = Math.round(time / TIME_PRECISION);
       const column = columns.get(key) ?? { time, minWidth: 0, beats: [] };
-      column.beats.push({ voiceIndex, beatIndex });
+      column.beats.push({ voiceIndex, beatIndex, ...(grace && { grace }) });
       column.minWidth = Math.max(
         column.minWidth,
         minimumWidths[voiceIndex][beatIndex],
       );
       columns.set(key, column);
-      time += durationInWholeNotes(beat.duration);
+      time += length;
     });
     duration = Math.max(duration, time);
   });
@@ -117,6 +154,16 @@ function measureColumns(measure: Measure, minimumWidths: number[][]) {
     columns: [...columns.values()].sort((a, b) => a.time - b.time),
     duration,
   };
+}
+
+function normalizeColumns(
+  columns: BeatColumn[],
+  duration: number,
+): BeatColumn[] {
+  return columns.map((column) => ({
+    ...column,
+    time: column.time / duration,
+  }));
 }
 
 function fragmentEnd(

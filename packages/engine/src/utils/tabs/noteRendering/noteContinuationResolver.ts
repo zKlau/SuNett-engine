@@ -59,7 +59,7 @@ export function resolveNoteContinuations(
         label,
         entry.context.fontSize,
         request.config,
-        request.metrics,
+        entry.request.metrics,
       ),
       deferBend,
     });

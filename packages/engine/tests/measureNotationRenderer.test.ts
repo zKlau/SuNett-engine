@@ -68,7 +68,7 @@ describe("renderMeasureNotation", () => {
     expect(parent.querySelector(".lyric")!.textContent).toBe("Veins");
   });
 
-  it("renders repeated beat annotations once without overlapping text", () => {
+  it("renders repeated beat annotations once, each above its beat", () => {
     const parent = makeParent();
     const bounds = makeBounds({ x: 25 });
     const measure = makeMeasureFromVoices([
@@ -83,9 +83,9 @@ describe("renderMeasureNotation", () => {
       parent,
       measureContext: { measure, index: 0 },
       beatLayouts: [
-        makeBeatLayout({ voiceIndex: 0, beatIndex: 0 }),
-        makeBeatLayout({ voiceIndex: 0, beatIndex: 1 }),
-        makeBeatLayout({ voiceIndex: 1, beatIndex: 0 }),
+        makeBeatLayout({ voiceIndex: 0, beatIndex: 0, x: 50 }),
+        makeBeatLayout({ voiceIndex: 0, beatIndex: 1, x: 80 }),
+        makeBeatLayout({ voiceIndex: 1, beatIndex: 0, x: 50 }),
       ],
       bounds,
       stringCount: 6,
@@ -94,10 +94,16 @@ describe("renderMeasureNotation", () => {
     });
 
     const annotations = parent.querySelectorAll(".beat-text");
-    expect(annotations).toHaveLength(1);
-    expect(annotations[0].getAttribute("x")).toBe(`${bounds.x}`);
-    expect(annotations[0].textContent).toBe(
-      "Play rhythm parts with all downstrokes",
+    expect(Array.from(annotations, (text) => text.textContent)).toEqual([
+      "Play rhythm parts",
+      "with all downstrokes",
+    ]);
+    const [first, second] = Array.from(annotations);
+    expect(Number(first.getAttribute("x"))).toBeLessThan(
+      Number(second.getAttribute("x")),
+    );
+    expect(Number(second.getAttribute("y"))).toBeLessThan(
+      Number(first.getAttribute("y")),
     );
   });
 
@@ -118,13 +124,14 @@ describe("renderMeasureNotation", () => {
       lyrics: [],
     });
 
-    const beatText = parent.querySelector(".beat-text")!;
-    const tspans = beatText.querySelectorAll("tspan");
-    expect(tspans.length).toBeGreaterThan(1);
-    tspans.forEach((tspan) => {
-      expect(tspan.getAttribute("x")).toBe(`${bounds.x}`);
+    const lines = Array.from(parent.querySelectorAll(".beat-text")).sort(
+      (a, b) => Number(a.getAttribute("y")) - Number(b.getAttribute("y")),
+    );
+    expect(lines.length).toBeGreaterThan(1);
+    lines.forEach((line) => {
+      expect(line.getAttribute("x")).toBe(`${bounds.x}`);
     });
-    expect(beatText.textContent).toBe(value);
+    expect(lines.map((line) => line.textContent).join(" ")).toBe(value);
   });
 
   it("wraps into more lines as the label font size grows", () => {
@@ -145,7 +152,7 @@ describe("renderMeasureNotation", () => {
         lyrics: [],
         labelFontSize,
       });
-      return parent.querySelectorAll(".beat-text tspan").length;
+      return parent.querySelectorAll(".beat-text").length;
     };
 
     expect(lineCountFor(22)).toBeGreaterThan(lineCountFor(8));

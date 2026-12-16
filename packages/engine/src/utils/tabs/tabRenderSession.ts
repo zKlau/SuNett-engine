@@ -9,6 +9,7 @@ import type { Theme } from "../../theme/theme";
 import { resolveLabelFontSize } from "../../theme/theme";
 import { applyTheme, clearTheme } from "../../theme/themeDom";
 import type { SongTimeline } from "../timing/measureTimeline";
+import { collectMeasureHeadings } from "./measureHeadings";
 import { LayoutCalculation } from "./layoutCalculation";
 import type { MeasureAnnotations } from "./measureVerticalLayout";
 import type { TabRendererOptions } from "../../types/UI/rendererOptions";
@@ -143,7 +144,8 @@ export class TabRenderSession {
     const height =
       layout.rowCount * layout.measureHeight +
       (layout.rowCount - 1) * config.rowGap +
-      config.paddingY * 2;
+      layout.paddingY +
+      config.paddingY;
     this.viewBoxHeight = height;
 
     clearSvg(svg);
@@ -218,9 +220,7 @@ export class TabRenderSession {
       const context = measures[measure.measurePosition ?? index];
       renderMeasure(
         this.container,
-        index === range.first && index > 0
-          ? { ...context, trackMeasures: this.params.track.measures }
-          : context,
+        { ...context, trackMeasures: this.params.track.measures },
         index,
         this.pass,
         next ? measures[next.measurePosition ?? index + 1] : undefined,
@@ -265,6 +265,7 @@ export class TabRenderSession {
       stringOffset: this.params.stringOffset,
       tuningLabels: this.params.tuningLabels,
       lyricsByMeasure: buildLyricsByMeasure(song, track, resolvedTrackIndex),
+      headings: collectMeasureHeadings(song),
       previousNotes: [],
     };
   }

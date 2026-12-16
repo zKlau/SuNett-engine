@@ -1,7 +1,7 @@
 export type BeatColumn = {
   time: number;
   minWidth: number;
-  beats: { voiceIndex: number; beatIndex: number }[];
+  beats: { voiceIndex: number; beatIndex: number; grace?: boolean }[];
 };
 
 export type MeasureFragment = {
@@ -18,6 +18,7 @@ export type MeasureLayout = {
   width: number;
   row: number;
   measurePosition?: number;
+  measureIndex?: number;
   fragment?: MeasureFragment;
 };
 

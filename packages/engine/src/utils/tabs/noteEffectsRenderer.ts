@@ -9,10 +9,9 @@ import {
   findPreviousMeasureNote,
   findPreviousNote,
 } from "./noteEffects/effectLayout";
-import {
-  renderBeatStaccato,
-  renderBeatVibrato,
-} from "./noteEffects/beatTechniqueRenderer";
+import { renderArticulations } from "./noteEffects/articulationRenderer";
+import { renderBeatVibrato } from "./noteEffects/beatTechniqueRenderer";
+import { renderCrossMeasureLinks } from "./noteEffects/crossMeasureLinks";
 import { renderBend } from "./noteEffects/bendRenderer";
 import { layoutBends } from "./noteEffects/bendLayout";
 import {
@@ -40,7 +39,7 @@ export function renderNoteEffects(request: NoteEffectsRenderRequest) {
 function renderEffectsIntoLayer(request: NoteEffectsRenderRequest) {
   layoutBends(request);
   renderTechniqueSpans(request);
-  renderBeatStaccato(request);
+  renderArticulations(request);
   renderLegatoSlideSlurs(request);
   const phraseHammerSources = renderHammerPhrases(request);
 
@@ -72,5 +71,6 @@ function renderEffectsIntoLayer(request: NoteEffectsRenderRequest) {
     renderSlides(state, request);
   });
   renderBeatVibrato(request);
+  renderCrossMeasureLinks(request);
   renderOutgoingRowTies(request);
 }

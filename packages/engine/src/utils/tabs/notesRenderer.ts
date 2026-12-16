@@ -5,6 +5,8 @@ import type {
   NotesRenderRequest,
   PositionedNoteRender,
 } from "../../types/UI/notesRender";
+import { annotationLevels } from "./annotationLevels";
+import { graceNoteMetrics } from "./noteMetrics";
 import { renderNoteEffects } from "./noteEffectsRenderer";
 import {
   noteLabel,
@@ -29,6 +31,7 @@ export function renderMeasureNotes(request: NotesRenderRequest) {
     config,
     metrics,
     previousNotes = [],
+    annotations = annotationLevels([measure], metrics.fontSize),
   } = request;
   const notes: NoteRenderRequest[] = [];
 
@@ -53,7 +56,7 @@ export function renderMeasureNotes(request: NotesRenderRequest) {
         reverseStrings,
         stringOffset,
         config,
-        metrics,
+        metrics: beatLayout.grace ? graceNoteMetrics(metrics) : metrics,
       };
       if (isRenderableNote(noteRequest)) {
         notes.push(noteRequest);
@@ -66,16 +69,8 @@ export function renderMeasureNotes(request: NotesRenderRequest) {
     request,
   );
   const effectNotes = positionedNotes.map(
-    (
-      { context, width, glyphWidth, glyphHeight, displayValue, deferBend },
-      index,
-    ) => ({
-      context,
-      width,
-      glyphWidth,
-      glyphHeight,
-      displayValue,
-      deferBend,
+    ({ request: _, label: __, ...positioned }, index) => ({
+      ...positioned,
       labelVisible: !isInternalTie(positionedNotes, index),
     }),
   );
@@ -88,15 +83,15 @@ export function renderMeasureNotes(request: NotesRenderRequest) {
     parent,
     notes: effectNotes,
     classPrefix: config.classPrefix,
-    spanY:
-      bounds.y +
-      constants.MEASURE_TOP_PADDING -
-      constants.NOTE_EFFECT_SPAN_OFFSET,
+    spans: annotations.spans,
+    spanY: bounds.y + constants.MEASURE_TOP_PADDING - annotations.spanOffset,
     staffTop: bounds.y + constants.MEASURE_TOP_PADDING,
     stringSpacing: bounds.stringSpacing,
     measureStartX: bounds.x,
     measureEndX: bounds.x + bounds.width,
     previousNotes,
+    previousMeasure: request.trackMeasures?.[measureIndex - 1],
+    nextMeasure: request.nextMeasure,
     nextRowMeasure: request.nextRowMeasure,
   });
 
@@ -153,6 +148,7 @@ function positionNote(request: NoteRenderRequest): PositionedNoteRender {
     label: noteLabel(note),
     displayValue: note.value,
     deferBend: false,
+    grace: beatLayout.grace,
   };
 }
 
