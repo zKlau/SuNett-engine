@@ -1,4 +1,4 @@
-import type { AnnotationLevels } from "../../utils/tabs/annotationLevels";
+import type { AnnotationLevels } from "./annotationLevels";
 import type { LyricSyllable } from "./measureNotationRender";
 import type { Measure } from "../measure";
 import type { MeasureBounds } from "./measureBounds";

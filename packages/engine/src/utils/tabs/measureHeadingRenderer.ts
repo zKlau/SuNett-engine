@@ -1,7 +1,7 @@
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 import { ThemeVariables, themeVar } from "../../theme/variables";
 import type { MeasureBounds } from "../../types/UI/measureBounds";
-import type { MeasureHeading } from "./measureHeadings";
+import type { MeasureHeading } from "../../types/UI/measureHeading";
 import { createSvgElement } from "./svg";
 import { applyMutedText } from "./svgDefaults";
 

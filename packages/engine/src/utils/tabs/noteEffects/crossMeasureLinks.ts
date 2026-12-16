@@ -10,13 +10,14 @@ import {
   noteCurveAnchor,
   noteCurveDirection,
   noteEdgeX,
+  slurControlY,
 } from "./effectLayout";
 import {
   createEffectGroup,
   createEffectPath,
   createSlurPath,
 } from "./effectSvg";
-import { slideLine } from "./slideRenderer";
+import { isLinkingSlide, slideLine } from "./slideRenderer";
 
 export function renderCrossMeasureLinks(request: NoteEffectsRenderRequest) {
   request.notes
@@ -82,9 +83,7 @@ function renderLink(
   if (slur) {
     const start = noteCurveAnchor(source, direction);
     const end = noteCurveAnchor(target, direction);
-    const edge = direction < 0 ? Math.min : Math.max;
-    const curveY =
-      edge(start.y, end.y) + direction * constants.NOTE_EFFECT_SLUR_HEIGHT;
+    const curveY = slurControlY(start, end, direction);
     appendLink(request, source, slur, createSlurPath(start, end, curveY));
   }
 
@@ -149,7 +148,5 @@ function slurEffect(note: Note, direction: -1 | 1): string | undefined {
 }
 
 function linkingSlide(note: Note) {
-  return note.effect?.slides?.find(
-    (slide) => slide === "ShiftSlideTo" || slide === "LegatoSlideTo",
-  );
+  return note.effect?.slides?.find(isLinkingSlide);
 }

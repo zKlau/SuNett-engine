@@ -1,6 +1,7 @@
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 import type { Beat } from "../../types/beats/beat";
 import type { Measure } from "../../types/measure";
+import type { AnnotationLevels } from "../../types/UI/annotationLevels";
 import type { NoteMetrics } from "../../types/UI/noteMetrics";
 import type { Track } from "../../types/track";
 import type { LyricsByMeasure } from "../../types/UI/measureNotationRender";
@@ -54,24 +55,17 @@ export function resolveMeasureBottomPadding(
   rows.forEach((row) => {
     const measures = row.flatMap((index) => track.measures[index] ?? []);
     const levels = annotationLevels(measures, fontSize, labelFontSize);
-    upperExtent = Math.max(upperExtent, levels.top);
-    if (row.some((index) => annotations.markedMeasures?.has(index))) {
-      upperExtent = Math.max(
-        upperExtent,
-        levels.markerOffset + constants.SECTION_MARKER_FONT_SIZE / 2,
-      );
-    }
+    const marked = row.some((index) => annotations.markedMeasures?.has(index));
+    upperExtent = Math.max(upperExtent, levelsExtent(levels, marked));
   });
 
-  const lyricFontSize =
-    annotations.labelFontSize ?? constants.BEAT_TEXT_FONT_SIZE;
   annotations.lyricsByMeasure?.forEach((syllables) => {
     syllables.forEach((syllable) => {
       lowerExtent = Math.max(
         lowerExtent,
         constants.LYRICS_OFFSET +
           syllable.lineIndex * constants.LYRICS_LINE_GAP +
-          lyricFontSize / 2,
+          labelFontSize / 2,
       );
     });
   });
@@ -108,11 +102,15 @@ export function firstRowExtent(
         labelFontSize,
         textRows,
       );
-      return annotations.markedMeasures?.has(index)
-        ? levels.markerOffset + constants.SECTION_MARKER_FONT_SIZE / 2
-        : levels.top;
+      return levelsExtent(levels, annotations.markedMeasures?.has(index));
     }),
   );
+}
+
+function levelsExtent(levels: AnnotationLevels, marked = false): number {
+  return marked
+    ? levels.markerOffset + constants.SECTION_MARKER_FONT_SIZE / 2
+    : levels.top;
 }
 
 function layoutNoteMetrics(config: NormalizedRendererOptions): NoteMetrics {

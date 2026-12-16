@@ -1,9 +1,5 @@
 import type { Song } from "../../types/song";
-
-export type MeasureHeading = {
-  section?: string;
-  tempo?: number;
-};
+import type { MeasureHeading } from "../../types/UI/measureHeading";
 
 export function collectMeasureHeadings(
   song: Song,

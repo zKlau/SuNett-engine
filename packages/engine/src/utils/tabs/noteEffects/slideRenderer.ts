@@ -9,6 +9,7 @@ import {
   noteCurveAnchor,
   noteCurveDirection,
   noteEdgeX,
+  slurControlY,
 } from "./effectLayout";
 import {
   createEffectGroup,
@@ -65,10 +66,7 @@ export function renderLegatoSlideSlurs(request: NoteEffectsRenderRequest) {
       return;
     }
 
-    const curveY =
-      direction < 0
-        ? Math.min(start.y, end.y) - constants.NOTE_EFFECT_SLUR_HEIGHT
-        : Math.max(start.y, end.y) + constants.NOTE_EFFECT_SLUR_HEIGHT;
+    const curveY = slurControlY(start, end, direction);
     const state: EffectRenderState = {
       parent: request.parent,
       entry: source,
@@ -127,10 +125,14 @@ function slidePath(
     const offset = slide === "OutDownwards" ? height : -height;
     return `M ${rightEdge} ${context.y} L ${rightEdge + length} ${context.y + offset}`;
   }
-  if ((slide === "ShiftSlideTo" || slide === "LegatoSlideTo") && state.next) {
+  if (isLinkingSlide(slide) && state.next) {
     return slideLine(state.entry, state.next, height);
   }
   return undefined;
+}
+
+export function isLinkingSlide(slide: string): boolean {
+  return slide === "ShiftSlideTo" || slide === "LegatoSlideTo";
 }
 
 export function slideLine(

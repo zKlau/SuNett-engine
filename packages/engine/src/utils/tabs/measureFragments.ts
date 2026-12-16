@@ -2,6 +2,7 @@ import { TabsRendererConstants as constants } from "../../constants/tabRendererC
 import type { Measure } from "../../types/measure";
 import type { BeatLayout } from "../../types/UI/noteLayout";
 import type { BeatColumn, MeasureFragment } from "../../types/UI/tabLayout";
+import { sum } from "../functions/sum";
 import { voiceBeatLengths } from "../timing/beatLengths";
 import { measureLengthInWholeNotes } from "../timing/measureTimeline";
 import { fitBeatWidths } from "./notesLayout";
@@ -33,10 +34,7 @@ export function splitMeasure(
       last,
       start: columns[start].time / duration,
       end: last ? 1 : columns[end].time / duration,
-      columns: columns.slice(start, end).map((column) => ({
-        ...column,
-        time: column.time / duration,
-      })),
+      columns: normalizeColumns(columns.slice(start, end), duration),
     });
     start = end;
   }
@@ -56,10 +54,7 @@ export function layoutVoiceColumns(
       last: true,
       start: 0,
       end: 1,
-      columns: columns.map((column) => ({
-        ...column,
-        time: column.time / duration,
-      })),
+      columns: normalizeColumns(columns, duration),
     },
     startX,
     availableWidth,
@@ -71,17 +66,10 @@ export function measureMinimumContentWidth(
   minimumWidths: number[][],
 ): number {
   if (!hasParallelVoices(measure)) {
-    return Math.max(
-      0,
-      ...minimumWidths.map((widths) =>
-        widths.reduce((sum, width) => sum + width, 0),
-      ),
-    );
+    return Math.max(0, ...minimumWidths.map(sum));
   }
-  return measureColumns(measure, minimumWidths).columns.reduce(
-    (sum, column) => sum + column.minWidth,
-    0,
-  );
+  const { columns } = measureColumns(measure, minimumWidths);
+  return sum(columns.map((column) => column.minWidth));
 }
 
 export function hasParallelVoices(measure: Measure): boolean {
@@ -102,7 +90,7 @@ export function layoutFragmentBeats(
     (column, index) => (columns[index + 1]?.time ?? end) - column.time,
   );
   const minimums = columns.map((column) => column.minWidth);
-  const minWidth = minimums.reduce((sum, width) => sum + width, 0);
+  const minWidth = sum(minimums);
   const widths =
     minWidth > availableWidth
       ? minimums.map((width) => (width / minWidth) * availableWidth)
@@ -166,6 +154,16 @@ function measureColumns(measure: Measure, minimumWidths: number[][]) {
     columns: [...columns.values()].sort((a, b) => a.time - b.time),
     duration,
   };
+}
+
+function normalizeColumns(
+  columns: BeatColumn[],
+  duration: number,
+): BeatColumn[] {
+  return columns.map((column) => ({
+    ...column,
+    time: column.time / duration,
+  }));
 }
 
 function fragmentEnd(

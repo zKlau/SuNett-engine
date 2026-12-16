@@ -1,23 +1,8 @@
-import { BravuraNotationGlyphs } from "../../constants/notationGlyphPaths";
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
-import type { Beat } from "../../types/beats/beat";
 import type { Measure } from "../../types/measure";
-import type { SpanRenderConfig } from "../../types/UI/noteEffectsRender";
-import { articulationExtent } from "./noteEffects/articulations";
-import { bendExtent, isVisibleBend } from "./noteEffects/bendHeights";
+import type { AnnotationLevels } from "../../types/UI/annotationLevels";
+import { beatExtent } from "./noteEffects/beatExtents";
 import { TechniqueSpans } from "./noteEffects/techniqueSpans";
-
-export type AnnotationLevels = {
-  spans: SpanRenderConfig[];
-  spanOffset: number;
-  textOffset: number;
-  markerOffset: number;
-  top: number;
-};
-
-const vibratoHeight =
-  BravuraNotationGlyphs.GUITAR_SHAKE.height *
-  constants.NOTE_EFFECT_GUITAR_SHAKE_SCALE;
 
 export function annotationLevels(
   measures: readonly Measure[],
@@ -61,21 +46,4 @@ export function annotationLevels(
     top:
       textExtent === staffExtent ? staffExtent : textExtent + labelFontSize / 2,
   };
-}
-
-function beatExtent(beat: Beat, noteFontSize: number): number {
-  const extent = Math.max(
-    articulationExtent(beat),
-    ...beat.notes.map((note) => {
-      const bend = note.effect?.bend;
-      return isVisibleBend(bend) ? bendExtent(bend, noteFontSize) : 0;
-    }),
-  );
-  if (!beat.notes.some((note) => note.effect?.vibrato)) {
-    return extent;
-  }
-  return Math.max(
-    constants.NOTE_EFFECT_VIBRATO_OFFSET + vibratoHeight / 2,
-    extent + constants.MEASURE_NOTATION_CLEARANCE + vibratoHeight,
-  );
 }

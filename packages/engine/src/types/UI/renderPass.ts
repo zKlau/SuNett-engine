@@ -1,5 +1,5 @@
 import type { Song } from "../song";
-import type { MeasureHeading } from "../../utils/tabs/measureHeadings";
+import type { MeasureHeading } from "./measureHeading";
 import type { LyricsByMeasure } from "./measureNotationRender";
 import type { NoteMetrics } from "./noteMetrics";
 import type { PositionedNote } from "./noteEffectsRender";

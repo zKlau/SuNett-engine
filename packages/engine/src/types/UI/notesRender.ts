@@ -1,4 +1,4 @@
-import type { AnnotationLevels } from "../../utils/tabs/annotationLevels";
+import type { AnnotationLevels } from "./annotationLevels";
 import type { Beat } from "../beats/beat";
 import type { Measure } from "../measure";
 import type { Note } from "../note";

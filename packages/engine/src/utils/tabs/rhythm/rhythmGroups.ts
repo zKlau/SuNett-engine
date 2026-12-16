@@ -1,9 +1,9 @@
 import type { Beat } from "../../../types/beats/beat";
 import type { Measure } from "../../../types/measure";
 import type { RhythmBeat } from "../../../types/UI/rhythmRender";
+import { sum } from "../../functions/sum";
+import { TIME_PRECISION } from "../../timing/beatLengths";
 import { beamWindowIndex, resolveBeamWindows } from "./beamWindows";
-
-const LENGTH_PRECISION = 1e-6;
 
 export function collectBeamGroups(
   measure: Measure,
@@ -79,11 +79,11 @@ export function tupletKey(beat: Beat): string {
 function isCompleteTuplet(group: RhythmBeat[]): boolean {
   const shortest = Math.max(...group.map(({ beat }) => beat.duration.value));
   const span = group[0].beat.duration.tuplet_times / shortest;
-  const length = group.reduce((sum, entry) => sum + entry.length, 0);
+  const length = sum(group.map((entry) => entry.length));
   const spans = length / span;
   return (
-    spans > 1 - LENGTH_PRECISION &&
-    Math.abs(spans - Math.round(spans)) < LENGTH_PRECISION
+    spans > 1 - TIME_PRECISION &&
+    Math.abs(spans - Math.round(spans)) < TIME_PRECISION
   );
 }
 

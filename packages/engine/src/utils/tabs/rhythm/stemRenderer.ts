@@ -2,7 +2,11 @@ import { TabsRendererConstants as constants } from "../../../constants/tabRender
 import type { Beat } from "../../../types/beats/beat";
 import type { RhythmBeat } from "../../../types/UI/rhythmRender";
 import { beamLevel } from "./rhythmBeamsRenderer";
-import { createFlagPath, createRhythmDot, createRhythmPath } from "./rhythmSvg";
+import {
+  appendRhythmDots,
+  createFlagPath,
+  createRhythmPath,
+} from "./rhythmSvg";
 
 export type StemLane = { top: number; baseline: number };
 
@@ -11,7 +15,7 @@ export function renderStem(
   { beat, layout }: RhythmBeat,
   { top, baseline }: StemLane,
 ) {
-  const { value, dotted, double_dotted } = beat.duration;
+  const { value } = beat.duration;
   if (value <= 1) {
     return;
   }
@@ -25,7 +29,6 @@ export function renderStem(
   );
   renderTremoloSlashes(parent, beat, layout.x, (top + baseline) / 2);
 
-  const dots = double_dotted ? 2 : Number(dotted);
   const level = beamLevel(beat);
   const x =
     layout.x +
@@ -38,9 +41,7 @@ export function renderStem(
         constants.RHYTHM_BEAM_WIDTH -
         constants.RHYTHM_DOT_CLEARANCE
       : baseline - constants.RHYTHM_DOT_RADIUS;
-  for (let index = 0; index < dots; index += 1) {
-    parent.append(createRhythmDot(x + index * constants.RHYTHM_DOT_OFFSET, y));
-  }
+  appendRhythmDots(parent, beat.duration, x, y);
 }
 
 export function renderGraceStem(

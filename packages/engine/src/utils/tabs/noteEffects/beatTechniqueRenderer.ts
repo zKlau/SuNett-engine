@@ -5,8 +5,7 @@ import type {
   EffectRenderState,
   NoteEffectsRenderRequest,
 } from "../../../types/UI/noteEffectsRender";
-import { articulationExtent } from "./articulations";
-import { bendExtent, isVisibleBend } from "./bendHeights";
+import { vibratoOffset } from "./beatExtents";
 import { collectEffectBeats } from "./effectLayout";
 import { createEffectGroup } from "./effectSvg";
 import { createNotationGlyph } from "./notationGlyphRenderer";
@@ -30,7 +29,11 @@ export function renderBeatVibrato(request: NoteEffectsRenderRequest) {
       return;
     }
 
-    const y = vibratoY(request, beat.x);
+    const simultaneous = request.notes
+      .filter(({ context }) => context.x === beat.x)
+      .map(({ context }) => context.beat);
+    const { fontSize } = affectedNotes[0].context;
+    const y = request.staffTop - vibratoOffset(simultaneous, fontSize);
     const state: EffectRenderState = {
       parent: request.parent,
       entry: affectedNotes[0],
@@ -40,30 +43,6 @@ export function renderBeatVibrato(request: NoteEffectsRenderRequest) {
     appendGuitarShake(group, startX, endX, y);
     request.parent.append(group);
   });
-}
-
-function vibratoY(request: NoteEffectsRenderRequest, x: number): number {
-  const halfHeight =
-    (BravuraNotationGlyphs.GUITAR_SHAKE.height *
-      constants.NOTE_EFFECT_GUITAR_SHAKE_SCALE) /
-    2;
-  const extent = Math.max(
-    0,
-    ...request.notes
-      .filter(({ context }) => context.x === x)
-      .map(({ context }) => {
-        const { bend } = context.note.effect;
-        return Math.max(
-          articulationExtent(context.beat),
-          isVisibleBend(bend) ? bendExtent(bend, context.fontSize) : 0,
-        );
-      }),
-  );
-  const raised =
-    extent > 0 ? extent + constants.MEASURE_NOTATION_CLEARANCE + halfHeight : 0;
-  return (
-    request.staffTop - Math.max(constants.NOTE_EFFECT_VIBRATO_OFFSET, raised)
-  );
 }
 
 function appendGuitarShake(

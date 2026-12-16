@@ -8,6 +8,7 @@ import {
   findNextNote,
   noteCurveAnchor,
   noteCurveDirection,
+  slurControlY,
 } from "./effectLayout";
 import { createEffectGroup, createSlurPath } from "./effectSvg";
 
@@ -70,10 +71,7 @@ export function renderHammer(
   }
 
   const group = createEffectGroup(state, "hammer");
-  const curveY =
-    direction < 0
-      ? Math.min(start.y, end.y) - constants.NOTE_EFFECT_SLUR_HEIGHT
-      : Math.max(start.y, end.y) + constants.NOTE_EFFECT_SLUR_HEIGHT;
+  const curveY = slurControlY(start, end, direction);
   const path = createSlurPath(start, end, curveY);
   const symbol = nextContext.note.value > context.note.value ? "h" : "p";
 
@@ -96,10 +94,12 @@ function renderHammerPhrase(
     return;
   }
 
-  const curveY =
-    direction < 0
-      ? Math.min(start.y, end.y) - constants.NOTE_EFFECT_PHRASE_SLUR_HEIGHT
-      : Math.max(start.y, end.y) + constants.NOTE_EFFECT_PHRASE_SLUR_HEIGHT;
+  const curveY = slurControlY(
+    start,
+    end,
+    direction,
+    constants.NOTE_EFFECT_PHRASE_SLUR_HEIGHT,
+  );
   const state: EffectRenderState = {
     parent: request.parent,
     entry: first,

@@ -1,9 +1,10 @@
 import type { Measure } from "../../../types/measure";
 import type { RhythmBeat } from "../../../types/UI/rhythmRender";
+import { sum } from "../../functions/sum";
+import { TIME_PRECISION } from "../../timing/beatLengths";
 
 const EIGHTH = 1 / 8;
 const QUARTER = 1 / 4;
-const TIME_PRECISION = 1e-6;
 const DEFAULT_EIGHTHS_PER_BEAM = 2;
 
 type BeamWindow = { start: number; end: number };
@@ -44,7 +45,7 @@ function customWindows(
   ) {
     return undefined;
   }
-  const total = beams.reduce((sum, count) => sum + count, 0) * EIGHTH;
+  const total = sum(beams) * EIGHTH;
   return Math.abs(total - measureLength) < TIME_PRECISION
     ? toWindows(beams.map((count) => count * EIGHTH))
     : undefined;

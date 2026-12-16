@@ -3,7 +3,7 @@ import { TabsRendererConstants as constants } from "../../../constants/tabRender
 import { ThemeVariables, themeVar } from "../../../theme/variables";
 import type { Beat } from "../../../types/beats/beat";
 import { createSvgElement } from "../svg";
-import { createRhythmDot } from "./rhythmSvg";
+import { appendRhythmDots } from "./rhythmSvg";
 
 export function renderRest(
   parent: SVGGElement,
@@ -21,16 +21,12 @@ export function renderRest(
   rest.setAttribute("data-rest-kind", kind);
   rest.append(createGlyphPath(glyph));
 
-  const { dotted, double_dotted } = beat.duration;
-  const dots = double_dotted ? 2 : Number(dotted);
-  for (let index = 0; index < dots; index += 1) {
-    rest.append(
-      createRhythmDot(
-        constants.RHYTHM_REST_DOT_OFFSET + index * constants.RHYTHM_DOT_OFFSET,
-        -constants.RHYTHM_REST_DOT_RISE,
-      ),
-    );
-  }
+  appendRhythmDots(
+    rest,
+    beat.duration,
+    constants.RHYTHM_REST_DOT_OFFSET,
+    -constants.RHYTHM_REST_DOT_RISE,
+  );
 
   parent.append(rest);
 }

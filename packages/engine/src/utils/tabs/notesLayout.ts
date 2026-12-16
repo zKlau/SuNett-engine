@@ -4,6 +4,7 @@ import type { Measure } from "../../types/measure";
 import type { BeatLayout } from "../../types/UI/noteLayout";
 import type { NoteMetrics } from "../../types/UI/noteMetrics";
 import type { NoteRenderConfig } from "../../types/UI/notesRender";
+import { sum } from "../functions/sum";
 import { voiceBeatLengths } from "../timing/beatLengths";
 import { graceNoteMetrics } from "./noteMetrics";
 import {
@@ -109,7 +110,7 @@ export function calculateBeatLayouts(
 
     const beatLengths = voiceBeatLengths(measure, voice);
     const lengths = beatLengths.map(({ length }) => length);
-    const totalLength = lengths.reduce((sum, length) => sum + length, 0) || 1;
+    const totalLength = sum(lengths) || 1;
     const widths = fitBeatWidths(
       lengths,
       totalLength,
@@ -148,10 +149,7 @@ export function fitBeatWidths(
 ): number[] {
   const widths = lengths.map(() => 0);
   const pending = new Set(lengths.map((_, index) => index));
-  let remainingWidth = Math.max(
-    availableWidth,
-    minimumWidths.reduce((sum, width) => sum + width, 0),
-  );
+  let remainingWidth = Math.max(availableWidth, sum(minimumWidths));
   let remainingLength = totalLength;
 
   while (pending.size > 0) {

@@ -1,5 +1,6 @@
 import { TabsRendererConstants as constants } from "../../../constants/tabRendererConstants";
 import { ThemeVariables, themeVar } from "../../../theme/variables";
+import type { Duration } from "../../../types/duration";
 import { createSvgElement } from "../svg";
 
 export function createRhythmPath(
@@ -42,7 +43,19 @@ export function createFlagPath(
   return path;
 }
 
-export function createRhythmDot(x: number, y: number): SVGCircleElement {
+export function appendRhythmDots(
+  parent: SVGGElement,
+  duration: Duration,
+  x: number,
+  y: number,
+) {
+  const count = duration.double_dotted ? 2 : Number(duration.dotted);
+  for (let index = 0; index < count; index += 1) {
+    parent.append(createRhythmDot(x + index * constants.RHYTHM_DOT_OFFSET, y));
+  }
+}
+
+function createRhythmDot(x: number, y: number): SVGCircleElement {
   const dot = createSvgElement("circle");
   dot.setAttribute("class", "rhythm-dot");
   dot.setAttribute("cx", `${x}`);
