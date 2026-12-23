@@ -35,4 +35,5 @@ export type TabLayout = {
   paddingY: number;
   rowCount: number;
   tuningGutter: number;
+  timeLead?: number;
 };

@@ -11,6 +11,7 @@ import {
   renderMeasureIndex,
   renderStringLines,
   renderTempo,
+  renderTimeSignatureLabel,
   renderTuningLabels,
 } from "./measureFrameRenderer";
 import {
@@ -76,7 +77,9 @@ export function renderMeasure(
     bottomPadding: layout.bottomPadding,
     stringSpacing: layout.stringSpacing,
     isLastMeasure,
+    timeLead: layout.timeLead,
   };
+  const isTimed = layout.timeLead !== undefined;
   const showTimeSignature =
     !fragment?.part &&
     shouldRenderTimeSignature(
@@ -85,9 +88,11 @@ export function renderMeasure(
       pass.song.measure_headers[measureContext.index - 1],
     );
 
-  const rowLayouts = layout.measureLayouts.filter(
-    (candidate) => candidate.row === measureLayout.row,
-  );
+  const rowLayouts = isTimed
+    ? [measureLayout]
+    : layout.measureLayouts.filter(
+        (candidate) => candidate.row === measureLayout.row,
+      );
   const annotations = annotationLevels(
     rowLayouts.map(
       ({ measureIndex }) =>
@@ -110,12 +115,17 @@ export function renderMeasure(
       );
     }
   }
-  renderStringLines(
-    stringsGroup,
-    bounds,
-    layout.stringCount,
-    pass.stringByIndex,
-  );
+  if (isTimed && showTimeSignature) {
+    renderTimeSignatureLabel(labelsGroup, measureContext, bounds, index);
+  }
+  if (!isTimed) {
+    renderStringLines(
+      stringsGroup,
+      bounds,
+      layout.stringCount,
+      pass.stringByIndex,
+    );
+  }
   if (isFirstMeasure) {
     renderTempo(labelsGroup, bounds, pass.song);
     renderTuningLabels(
@@ -166,7 +176,7 @@ export function renderMeasure(
         ? measureFragmentNotes(nextMeasureContext.measure, nextLayout?.fragment)
         : undefined,
     annotations,
-    showTimeSignature,
+    showTimeSignature: showTimeSignature && !isTimed,
     lyrics: pass.lyricsByMeasure.get(measureContext.index) ?? [],
     rowRightX,
     labelFontSize: pass.labelFontSize,

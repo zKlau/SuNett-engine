@@ -1,5 +1,6 @@
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 import type { MeasureNotationRequest } from "../../types/UI/measureNotationRender";
+import { notationDrop } from "./scroll/notationDrop";
 import { createSvgElement } from "./svg";
 import { applyMutedText } from "./svgDefaults";
 
@@ -29,6 +30,7 @@ export function renderLyrics(request: MeasureNotationRequest) {
       `${
         bottomY +
         constants.LYRICS_OFFSET +
+        notationDrop(request.bounds.timeLead) +
         syllable.lineIndex * constants.LYRICS_LINE_GAP
       }`,
     );

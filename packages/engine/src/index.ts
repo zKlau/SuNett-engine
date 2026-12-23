@@ -82,6 +82,8 @@ export type {
   TabRendererOptions,
   TabsRendererConfig,
 } from "./types/UI/rendererOptions";
+export { LayoutMode } from "./types/UI/scrollOptions";
+export type { ScrollOptions } from "./types/UI/scrollOptions";
 export type { TabNoteOptions } from "./types/UI/tabNoteOptions";
 export type { CursorOptions, CursorSvgFactory } from "./types/UI/cursorOptions";
 export type { NoteRenderContext } from "./types/UI/noteRenderContext";

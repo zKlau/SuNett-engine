@@ -2,6 +2,13 @@ import type { TabNoteOptions } from "../../types/UI/tabNoteOptions";
 import type { NormalizedRendererOptions } from "../../types/UI/normalizedRendererOptions";
 import type { TabRendererOptions } from "../../types/UI/rendererOptions";
 import type { ThemeSizing } from "../../theme/theme";
+import type {
+  NormalizedScrollOptions,
+  ScrollOptions,
+} from "../../types/UI/scrollOptions";
+import { LayoutMode } from "../../types/UI/scrollOptions";
+import { ScrollLayoutConstants } from "../../constants/scrollLayoutConstants";
+import { clamp } from "../functions/clamp";
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 
 export function normalizeOptions(
@@ -17,6 +24,8 @@ export function normalizeOptions(
 
   return {
     trackIndex: options.trackIndex ?? 0,
+    layout: options.layout ?? LayoutMode.Page,
+    scroll: normalizeScrollOptions(options.scroll ?? {}),
     measuresPerRow,
     wrapMeasures: options.wrapMeasures ?? defaults.wrapMeasures,
     minMeasureWidth: options.minMeasureWidth ?? constants.MIN_MEASURE_WIDTH,
@@ -69,6 +78,23 @@ export function normalizeOptions(
     scrollContainer: options.scrollContainer,
 
     notes: normalizeNoteOptions(options.notes ?? {}, sizing),
+  };
+}
+
+function normalizeScrollOptions(
+  options: ScrollOptions,
+): NormalizedScrollOptions {
+  const { pixelsPerSecond } = options;
+  return {
+    playheadRatio: clamp(
+      options.playheadRatio ?? ScrollLayoutConstants.PLAYHEAD_RATIO,
+      0,
+      1,
+    ),
+    pixelsPerSecond:
+      typeof pixelsPerSecond === "number" && pixelsPerSecond > 0
+        ? pixelsPerSecond
+        : undefined,
   };
 }
 

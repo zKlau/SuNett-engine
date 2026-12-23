@@ -1,4 +1,3 @@
-import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 import type { Song } from "../../types/song";
 import type { Track } from "../../types/track";
 import type { MeasureContext } from "../../types/UI/measureContext";
@@ -6,10 +5,8 @@ import type { NormalizedRendererOptions } from "../../types/UI/normalizedRendere
 import type { RenderPass } from "../../types/UI/renderPass";
 import type { TabLayout } from "../../types/UI/tabLayout";
 import type { Theme } from "../../theme/theme";
-import { resolveLabelFontSize } from "../../theme/theme";
 import { applyTheme, clearTheme } from "../../theme/themeDom";
 import type { SongTimeline } from "../timing/measureTimeline";
-import { collectMeasureHeadings } from "./measureHeadings";
 import { LayoutCalculation } from "./layoutCalculation";
 import type { MeasureAnnotations } from "./measureVerticalLayout";
 import type { TabRendererOptions } from "../../types/UI/rendererOptions";
@@ -27,8 +24,7 @@ import type { RafScheduler } from "./rafScheduler";
 import { clearSvg, renderNoteStyles, renderTabBackground } from "./svgFrame";
 import { createSvgElement } from "./svg";
 import { renderMeasure } from "./measureRenderer";
-import { resolveNoteMetrics } from "./noteMetrics";
-import { buildLyricsByMeasure } from "./lyricsLayout";
+import { buildRenderPass } from "./renderPassBuilder";
 import { createBeatAnchorResolver } from "./beatAnchorResolver";
 import { buildVisualTimeline } from "./visualTimeline";
 
@@ -158,7 +154,7 @@ export class TabRenderSession {
     this.container.setAttribute("class", "measures");
     svg.append(this.container);
 
-    this.pass = this.buildPass(layout);
+    this.pass = buildRenderPass(this.params, layout);
 
     svg.setAttribute("width", `${width}`);
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -248,25 +244,5 @@ export class TabRenderSession {
       this.params.config.overscanRows,
     );
     return measureIndicesForRows(this.layout, rows);
-  }
-
-  private buildPass(layout: TabLayout): RenderPass {
-    const { song, track, theme, config, resolvedTrackIndex } = this.params;
-    return {
-      song,
-      stringByIndex: theme.stringByIndex,
-      layout,
-      config,
-      metrics: resolveNoteMetrics(config.notes, layout.stringSpacing),
-      labelFontSize:
-        resolveLabelFontSize(theme) ?? constants.BEAT_TEXT_FONT_SIZE,
-      totalMeasures: layout.measureLayouts.length,
-      reverseStrings: this.params.reverseStrings,
-      stringOffset: this.params.stringOffset,
-      tuningLabels: this.params.tuningLabels,
-      lyricsByMeasure: buildLyricsByMeasure(song, track, resolvedTrackIndex),
-      headings: collectMeasureHeadings(song),
-      previousNotes: [],
-    };
   }
 }

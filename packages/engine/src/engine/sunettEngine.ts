@@ -15,8 +15,8 @@ import type {
   EngineEventMap,
   LoopRange,
   PlaybackEventMap,
-  PlaybackState,
 } from "../types/playback";
+import { PlaybackState } from "../types/playback";
 import type { ThemeLike } from "../theme/resolveTheme";
 import type { Theme } from "../theme/theme";
 import type { SelectionInputOptions } from "./selectionInput";
@@ -101,13 +101,18 @@ export class SunettEngine {
     this.unsubscribe = this.selections.on("selectionsChanged", (selections) =>
       this.onSelectionsChanged(selections),
     );
-    this.unsubscribePlayback = this.playback.on(
-      "playbackPositionChanged",
-      ({ positionMs }) => {
+    const syncMotion = () => this.syncMotion();
+    const subscriptions = [
+      this.playback.on("playbackPositionChanged", ({ positionMs }) => {
         this.renderer?.setCursor(positionMs);
         this.beats.update(positionMs);
-      },
-    );
+      }),
+      this.playback.on("playbackStarted", syncMotion),
+      this.playback.on("playbackPaused", syncMotion),
+      this.playback.on("playbackStopped", syncMotion),
+    ];
+    this.unsubscribePlayback = () =>
+      subscriptions.forEach((unsubscribe) => unsubscribe());
   }
 
   /**
@@ -237,6 +242,7 @@ export class SunettEngine {
    */
   setPlaybackRate(rate: number): void {
     this.playback.setRate(rate);
+    this.syncMotion();
   }
 
   /**
@@ -287,7 +293,7 @@ export class SunettEngine {
    * @param classNames The classes to apply; an empty array removes them.
    */
   setNoteClasses(ref: NoteRef, classNames: string[]): void {
-    this.noteClasses.set(ref, classNames, this.renderer?.getElement());
+    this.noteClasses.set(ref, classNames, this.renderer?.getNoteRoot());
   }
 
   /**
@@ -300,7 +306,7 @@ export class SunettEngine {
 
   /** Removes every class applied through {@link setNoteClasses}. */
   clearNoteClasses(): void {
-    this.noteClasses.clear(this.renderer?.getElement());
+    this.noteClasses.clear(this.renderer?.getNoteRoot());
   }
 
   /**
@@ -624,6 +630,13 @@ export class SunettEngine {
     this.renderer = undefined;
     this.unsubscribe();
     this.unsubscribePlayback();
+  }
+
+  private syncMotion(): void {
+    this.renderer?.setMotion(
+      this.playback.getState() === PlaybackState.Playing,
+      this.playback.getRate(),
+    );
   }
 
   private refreshBeatTimeline(): void {
