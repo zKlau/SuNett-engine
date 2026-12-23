@@ -1,5 +1,11 @@
 # @zklau/sunett-engine
 
+## 1.5.0
+
+### Minor Changes
+
+- 7e46011: Add a `layout: "scroll"` option that moves one time-spaced line of tab past a fixed playhead.
+
 ## 1.4.0
 
 ### Minor Changes
