@@ -25,8 +25,15 @@ export function resolveNoteMetrics(
 }
 
 export function graceNoteMetrics(metrics: NoteMetrics): NoteMetrics {
+  return scaleNoteMetrics(metrics, constants.GRACE_NOTE_SCALE);
+}
+
+export function scaleNoteMetrics(
+  metrics: NoteMetrics,
+  scale: number,
+): NoteMetrics {
   return {
-    fontSize: metrics.fontSize * constants.GRACE_NOTE_SCALE,
-    backgroundHeight: metrics.backgroundHeight * constants.GRACE_NOTE_SCALE,
+    fontSize: metrics.fontSize * scale,
+    backgroundHeight: metrics.backgroundHeight * scale,
   };
 }

@@ -9,6 +9,7 @@ export type RhythmRenderRequest = {
   staffTop: number;
   staffBottom: number;
   stemLength?: number;
+  drop?: number;
 };
 
 export type RhythmBeat = {

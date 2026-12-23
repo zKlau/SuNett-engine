@@ -106,6 +106,25 @@ engine.render(0, {
 });
 ```
 
+## Scrolling layout
+
+`layout: "scroll"` draws one line whose notes are spaced by time and move past a fixed playhead, for play-along views. Playback, note classes, notation and click-to-seek work as on a page.
+
+```ts
+engine.render(0, {
+  layout: "scroll",
+  scroll: { playheadRatio: 0.24, pixelsPerSecond: "auto" },
+});
+```
+
+- `playheadRatio` is where the playhead sits, as a share of the width.
+- `pixelsPerSecond` is constant for the whole song. `"auto"` picks one speed per track that fits its close notes, keeping at least 1.2 seconds visible ahead. Notes that are still too close on one string are drawn smaller, never moved.
+- The engine wraps the `<svg>` in an element of its own and removes it when you render a page or dispose the engine. Do not rely on the `<svg>`'s direct parent.
+- Selections, the cursor artwork, auto-scroll and the `notes` pointer hooks do not apply.
+- Bars are drawn outside the target `<svg>`, in `.scroll-strip`. Style the playhead through `.scroll-playhead`.
+
+Without `SunettEngine`, call `setCursor(ms)` and `setMotion(playing, rate)` on `TabsRenderer`.
+
 ## Virtualization
 
 By default only the measures near the viewport are drawn, added and removed as the tab scrolls, so long songs stay fast. Turn it off to draw every measure up front:

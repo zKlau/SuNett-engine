@@ -1,3 +1,4 @@
+import { ScrollLayoutConstants } from "../../constants/scrollLayoutConstants";
 import { TabsRendererConstants as constants } from "../../constants/tabRendererConstants";
 import type { Song } from "../../types/song";
 import type { MeasureBounds } from "../../types/UI/measureBounds";
@@ -121,4 +122,33 @@ export function renderTempo(
   tempo.textContent = `${song.tempo} BPM`;
 
   parent.append(tempo);
+}
+
+export function renderTimeSignatureLabel(
+  parent: SVGGElement,
+  { header, measure }: MeasureContext,
+  bounds: MeasureBounds,
+  position: number,
+): void {
+  const signature = header?.time_signature ?? measure.time_signature;
+  if (!signature) {
+    return;
+  }
+
+  const label = createSvgElement("text");
+  const offset =
+    position === 0
+      ? ScrollLayoutConstants.FIRST_TIME_SIGNATURE_X
+      : ScrollLayoutConstants.TIME_SIGNATURE_X;
+
+  label.setAttribute("class", "time-signature-label");
+  applyLabelDefaults(label);
+  label.setAttribute("x", `${bounds.x + offset}`);
+  label.setAttribute(
+    "y",
+    `${bounds.y + constants.MEASURE_TOP_PADDING - constants.MEASURE_INDEX_OFFSET}`,
+  );
+  label.textContent = `${signature.numerator}/${signature.denominator.value}`;
+
+  parent.append(label);
 }

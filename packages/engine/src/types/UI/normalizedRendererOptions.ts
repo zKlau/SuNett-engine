@@ -1,7 +1,10 @@
 import type { NoteRenderConfig } from "./notesRender";
+import type { LayoutMode, NormalizedScrollOptions } from "./scrollOptions";
 
 export type NormalizedRendererOptions = {
   trackIndex: number;
+  layout: LayoutMode;
+  scroll: NormalizedScrollOptions;
   measuresPerRow?: number;
   wrapMeasures: boolean;
   minMeasureWidth: number;

@@ -21,7 +21,9 @@ export function renderRhythm(request: RhythmRenderRequest) {
   measure.voices.forEach((_, voiceIndex) => {
     const beats = rhythmBeats(request, voiceIndex);
     const baseline =
-      staffBottom + rhythmBaselineOffset(lanes.indexOf(voiceIndex), stemLength);
+      staffBottom +
+      (request.drop ?? 0) +
+      rhythmBaselineOffset(lanes.indexOf(voiceIndex), stemLength);
     const lane: StemLane = {
       top: Math.min(
         baseline,

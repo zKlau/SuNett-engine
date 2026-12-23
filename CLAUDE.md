@@ -36,6 +36,7 @@ src/
     songHelper.ts                # SongHelper class - name/tracks/measures accessors over a Song
     tabs/
       tabsRenderer.ts            # TabsRenderer class - layout math & SVG drawing
+      scroll/                    # layout: "scroll" - one time-spaced line past a playhead
       tabsOptionsNormalizer.ts   # normalizeOptions() - merge options over constants
   types/                         # Guitar Pro domain model (mirrors the sunett-parser output)
     song.ts track.ts measure.ts voice.ts note.ts

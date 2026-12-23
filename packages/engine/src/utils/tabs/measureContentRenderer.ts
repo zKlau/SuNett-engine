@@ -11,6 +11,8 @@ import type { NoteMetrics } from "../../types/UI/noteMetrics";
 import type { NoteRenderConfig } from "../../types/UI/notesRender";
 import { renderMeasureNotes } from "./notesRenderer";
 import { renderRhythm } from "./rhythmRenderer";
+import { notationDrop } from "./scroll/notationDrop";
+import { timedBeatLayouts } from "./scroll/timedBeatLayouts";
 import {
   hasParallelVoices,
   layoutFragmentBeats,
@@ -25,6 +27,10 @@ export function calculateMeasureBeatLayouts(
   sizing?: { config: NoteRenderConfig; metrics: NoteMetrics },
   fragment?: MeasureFragment,
 ): BeatLayout[] {
+  if (bounds.timeLead !== undefined) {
+    return timedBeatLayouts(measureContext.measure, bounds, bounds.timeLead);
+  }
+
   const startPadding = Math.min(
     measureStartPadding(showTimeSignature),
     bounds.width / 3,
@@ -96,6 +102,7 @@ export function renderMeasureContent(request: MeasureContentRenderRequest) {
     staffTop,
     staffBottom,
     stemLength: request.rhythmStemLength,
+    drop: notationDrop(request.bounds.timeLead),
   });
   renderMeasureNotation({
     parent: request.notationParent,

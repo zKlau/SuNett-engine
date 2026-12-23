@@ -2,6 +2,7 @@ import type { TabNoteOptions } from "./tabNoteOptions";
 import type { CursorOptions } from "./cursorOptions";
 import type { ThemeLike } from "../../theme/resolveTheme";
 import type { SelectionSource } from "../selection";
+import type { LayoutMode, ScrollOptions } from "./scrollOptions";
 
 /**
  * Construction-time configuration for `TabsRenderer`. The `theme` here is the
@@ -25,6 +26,14 @@ export type TabRendererOptions = {
    */
   theme?: ThemeLike;
   trackIndex?: number;
+  /**
+   * `"page"` (default) draws rows that fill the width. `"scroll"` draws one line
+   * whose notes are spaced by time and move past a fixed playhead. Selections,
+   * the cursor artwork and note pointer hooks are not available in `"scroll"`.
+   */
+  layout?: LayoutMode;
+  /** Settings for the `"scroll"` layout. */
+  scroll?: ScrollOptions;
   measuresPerRow?: number;
   /** Wrap an oversized measure at beat boundaries when it exceeds a row. */
   wrapMeasures?: boolean;

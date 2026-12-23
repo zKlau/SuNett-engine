@@ -25,6 +25,7 @@ export type InteractionUpdate = {
   visualTimeline: SongTimeline;
   trackIndex: number;
   anchorsFor?: TimeAnchorResolver;
+  scrollOffset?: () => number;
 };
 
 export class TabInteraction {
@@ -34,6 +35,7 @@ export class TabInteraction {
   private timeline?: SongTimeline;
   private trackIndex = 0;
   private context?: SelectionLayoutContext;
+  private scrollOffset?: () => number;
 
   constructor(
     selectionSource?: SelectionSource,
@@ -49,6 +51,11 @@ export class TabInteraction {
     this.timeline = input.timeline;
     this.trackIndex = input.trackIndex;
     this.context = context;
+    this.scrollOffset = input.scrollOffset;
+
+    if (input.scrollOffset) {
+      return;
+    }
 
     if (this.selectionSource) {
       const regions = computeSelectionRegions(
@@ -98,7 +105,7 @@ export class TabInteraction {
 
   selectionAt(clientX: number, clientY: number): Selection | undefined {
     const point = this.toUserSpace(clientX, clientY);
-    if (!point || !this.context) {
+    if (!point || !this.context || this.scrollOffset) {
       return undefined;
     }
     return selectionAtPoint(
@@ -133,10 +140,11 @@ export class TabInteraction {
     }
 
     const top = svg.createSVGPoint();
-    top.x = geometry.x;
+    const x = geometry.x - (this.scrollOffset?.() ?? 0);
+    top.x = x;
     top.y = geometry.y;
     const bottom = svg.createSVGPoint();
-    bottom.x = geometry.x;
+    bottom.x = x;
     bottom.y = geometry.y + geometry.height;
     const topScreen = top.matrixTransform(matrix);
     const bottomScreen = bottom.matrixTransform(matrix);
@@ -165,7 +173,7 @@ export class TabInteraction {
     point.x = clientX;
     point.y = clientY;
     const user = point.matrixTransform(matrix.inverse());
-    return { x: user.x, y: user.y };
+    return { x: user.x + (this.scrollOffset?.() ?? 0), y: user.y };
   }
 }
 

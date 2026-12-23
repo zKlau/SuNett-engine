@@ -8,6 +8,8 @@ import type {
   TabsRendererConfig,
 } from "../../types/UI/rendererOptions";
 import type { Selection } from "../../types/selection";
+import type { Transport } from "../../types/UI/scrollOptions";
+import { LayoutMode } from "../../types/UI/scrollOptions";
 
 import { normalizeOptions } from "./tabsOptionsNormalizer";
 import { buildSongTimeline } from "../timing/measureTimeline";
@@ -15,6 +17,8 @@ import type { CursorGeometry } from "../../playback/cursorGeometry";
 import type { SnapMode } from "../timing/snapTime";
 import { TabInteraction } from "./tabInteraction";
 import { findSvgTarget } from "./svgFrame";
+import { ScrollSession } from "./scroll/scrollSession";
+import type { TabRenderSessionParams } from "./tabRenderSession";
 import { TabRenderSession } from "./tabRenderSession";
 import { visibleMeasureRange } from "./measureVisibility";
 import { shouldReverseStrings } from "./stringOrder";
@@ -30,7 +34,12 @@ export class TabsRenderer {
   private song: Song;
   private currentTheme: Theme;
   private lastRequest?: { trackIndex: number; options: TabRendererOptions };
-  private currentSession?: TabRenderSession;
+  private currentSession?: TabRenderSession | ScrollSession;
+  private readonly transport: Transport = {
+    positionMs: 0,
+    playing: false,
+    rate: 1,
+  };
   private lastSvg?: SVGSVGElement;
   private songDurationMs = 0;
   private readonly interaction: TabInteraction;
@@ -111,7 +120,7 @@ export class TabsRenderer {
     const timeline = buildSongTimeline(this.song, track);
     this.songDurationMs = timeline.durationMs;
 
-    this.currentSession = new TabRenderSession({
+    const params: TabRenderSessionParams = {
       svg,
       song: this.song,
       track,
@@ -135,7 +144,13 @@ export class TabsRenderer {
       tuningLabels,
       resolvedTrackIndex,
       activeTrackIndex,
-    });
+    };
+    if (config.layout === LayoutMode.Scroll) {
+      this.interaction.teardownCursor();
+      this.currentSession = new ScrollSession(params, this.transport);
+    } else {
+      this.currentSession = new TabRenderSession(params);
+    }
 
     const cleanup = this.currentSession.start();
     this.rendererCleanups.set(svg, cleanup);
@@ -154,7 +169,33 @@ export class TabsRenderer {
    * @param ms The song time in milliseconds, or `undefined` to hide the cursor.
    */
   setCursor(ms: number | undefined): void {
+    this.transport.positionMs = ms ?? 0;
+    if (this.currentSession instanceof ScrollSession) {
+      this.currentSession.move();
+      return;
+    }
     this.interaction.setCursor(ms);
+  }
+
+  /**
+   * Tells the `"scroll"` layout whether the song is playing and how fast, so the
+   * tab can move smoothly between cursor updates. No effect on a `"page"` tab.
+   * @param playing Whether song time is advancing.
+   * @param rate The playback speed multiplier.
+   */
+  setMotion(playing: boolean, rate = 1): void {
+    this.transport.playing = playing;
+    this.transport.rate = rate;
+    if (this.currentSession instanceof ScrollSession) {
+      this.currentSession.move();
+    }
+  }
+
+  /** The node holding the drawn notes, or `undefined` before any render. */
+  getNoteRoot(): ParentNode | undefined {
+    return this.currentSession instanceof ScrollSession
+      ? this.currentSession.getNoteRoot()
+      : this.lastSvg;
   }
 
   /** Total playing time of the rendered track in ms; `0` before any render. */

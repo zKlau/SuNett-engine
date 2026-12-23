@@ -21,6 +21,17 @@ export function clearSvg(svg: SVGSVGElement): void {
   }
 }
 
+export function resizeSvg(
+  svg: SVGSVGElement,
+  width: number,
+  height: number,
+): void {
+  svg.setAttribute("width", `${width}`);
+  svg.setAttribute("height", `${height}`);
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "img");
+}
+
 export function renderTabBackground(
   svg: SVGSVGElement,
   width: number,

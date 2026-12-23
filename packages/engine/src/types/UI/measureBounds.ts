@@ -6,4 +6,5 @@ export type MeasureBounds = {
   bottomPadding?: number;
   stringSpacing: number;
   isLastMeasure: boolean;
+  timeLead?: number;
 };

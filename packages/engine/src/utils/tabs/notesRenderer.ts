@@ -14,6 +14,7 @@ import {
   resolveGlyphWidth,
 } from "./noteRendering/noteElementRenderer";
 import { resolveNoteContinuations } from "./noteRendering/noteContinuationResolver";
+import { fitCloseNotes } from "./scroll/fitCloseNotes";
 import { createSvgElement } from "./svg";
 import { stringDisplayRow } from "./stringOrder";
 
@@ -65,7 +66,9 @@ export function renderMeasureNotes(request: NotesRenderRequest) {
   });
 
   const positionedNotes = resolveNoteContinuations(
-    notes.map(positionNote),
+    (bounds.timeLead === undefined ? notes : fitCloseNotes(notes)).map(
+      positionNote,
+    ),
     request,
   );
   const effectNotes = positionedNotes.map(
