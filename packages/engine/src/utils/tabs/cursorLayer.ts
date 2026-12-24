@@ -15,6 +15,7 @@ export class CursorLayer {
   private svg?: SVGSVGElement;
   private context?: SelectionLayoutContext;
   private cursorMs?: number;
+  private barline = false;
   private cursorWrapper?: HTMLElement;
   private cursorOverlay?: SVGSVGElement;
   private cursorLine?: SVGGElement;
@@ -30,8 +31,9 @@ export class CursorLayer {
     this.refresh();
   }
 
-  setCursor(ms: number | undefined): void {
+  setCursor(ms: number | undefined, barline = false): void {
     this.cursorMs = ms;
+    this.barline = barline;
 
     if (ms === undefined) {
       this.teardown();
@@ -45,6 +47,7 @@ export class CursorLayer {
   }
 
   teardown(): void {
+    this.barline = false;
     this.clearLine();
     this.cursorOverlay?.remove();
     this.cursorOverlay = undefined;
@@ -56,6 +59,13 @@ export class CursorLayer {
 
   getGeometry(): CursorGeometry | undefined {
     return this.cursorGeometry;
+  }
+
+  geometryAt(
+    ms: number,
+    context: SelectionLayoutContext,
+  ): CursorGeometry | undefined {
+    return cursorGeometryAt(ms, context, this.barline && ms === this.cursorMs);
   }
 
   getRect(): DOMRect | undefined {
@@ -119,7 +129,7 @@ export class CursorLayer {
       return;
     }
 
-    const geometry = cursorGeometryAt(this.cursorMs, this.context);
+    const geometry = this.geometryAt(this.cursorMs, this.context);
     if (!geometry) {
       this.clearLine();
       return;

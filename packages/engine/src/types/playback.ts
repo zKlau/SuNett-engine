@@ -28,6 +28,8 @@ export type PlaybackEventMap = {
   playbackStarted: PlaybackPositionEvent;
   playbackPaused: PlaybackPositionEvent;
   playbackStopped: PlaybackPositionEvent;
+  /** An explicit seek, delivered before the corresponding position update. */
+  playbackSeeked: PlaybackPositionEvent;
   playbackPositionChanged: PlaybackPositionEvent;
 };
 

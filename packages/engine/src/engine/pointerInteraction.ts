@@ -67,11 +67,11 @@ export function vibrate(): void {
   }
 }
 
-export function capturePointer(svg: SVGSVGElement, event: PointerEvent): void {
+export function capturePointer(element: Element, event: PointerEvent): void {
   if (
-    typeof svg.setPointerCapture === "function" &&
+    typeof element.setPointerCapture === "function" &&
     event.pointerId !== undefined
   ) {
-    svg.setPointerCapture(event.pointerId);
+    element.setPointerCapture(event.pointerId);
   }
 }

@@ -157,6 +157,17 @@ engine.on("playbackPositionChanged", ({ positionMs }) => {
 engine.enableAutoScroll();
 ```
 
+After rendering, call `engine.stepMeasure(-1)` or `engine.stepMeasure(1)` to
+move to the previous or next opening barline. `engine.seekToMeasure(index)`
+uses a zero-based index. Both clamp to the first and last measures of the
+active track, count a wrapped measure once and preserve playback state.
+Use `{ barline: false }` as the second argument to `seekToMeasure` for normal
+beat placement. `pointAtTime` follows the visible marker while it is on a barline.
+
+For an external audio player, `playbackSeeked` supplies the destination in
+`positionMs` before the normal position update. It fires only for explicit seeks.
+Use `measureAt(ms, timeline)` to look up the measure containing a song time.
+
 ### Looping
 
 Set a loop range and playback wraps within it, for practising a passage. Pass `null` to clear it:
@@ -217,6 +228,17 @@ engine.enableSelectionInput({
 ```
 
 `enablePlaybackInput` makes a click seek to that time while a drag still selects.
+
+With selection disabled, call `engine.enablePlaybackInput({ dragCursor: true })`
+to drag the cursor between rows in the page layout. A mouse drag may start
+anywhere on the score. Touch drags start on the marker so the rest of the
+page still scrolls. A drag pauses playback and resumes it on release if it was
+playing. Cancellation restores the starting time. Call the returned function
+before switching back to selection mode.
+
+Pass `onSeek(positionMs, dragging)` to handle the transport yourself. The
+callback receives `true` for drag previews and `false` for clicks, release,
+or cancellation. The host then handles pausing, seeking and resuming.
 
 ### Snapping
 

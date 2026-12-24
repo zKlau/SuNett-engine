@@ -131,6 +131,7 @@ export class PlaybackController {
   seek(positionMs: number): void {
     this.positionMs = this.clampToDuration(positionMs);
     this.lastFrameMs = undefined;
+    this.emitter.emit("playbackSeeked", { positionMs: this.positionMs });
     this.emitPosition();
   }
 

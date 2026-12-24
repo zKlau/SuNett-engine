@@ -23,9 +23,13 @@ import type { SelectionInputOptions } from "./selectionInput";
 import { attachSelectionInput } from "./selectionInput";
 import type { PlaybackInputOptions } from "./playbackInput";
 import { attachPlaybackInput } from "./playbackInput";
+import { attachCursorDrag } from "./cursorDrag";
 import type { AutoScrollOptions } from "./playbackFollow";
 import { attachPlaybackFollow } from "./playbackFollow";
 import type { SnapMode } from "../utils/timing/snapTime";
+import { measureAt } from "../utils/timing/snapTime";
+import { clamp } from "../utils/functions/clamp";
+import type { SongTimeline } from "../utils/timing/measureTimeline";
 import { SelectionManager } from "../selection/selectionManager";
 import { PlaybackController } from "../playback/playbackController";
 import { BeatTracker } from "../playback/beatTracker";
@@ -46,6 +50,7 @@ const PLAYBACK_EVENTS = new Set<keyof PlaybackEventMap>([
   "playbackStarted",
   "playbackPaused",
   "playbackStopped",
+  "playbackSeeked",
   "playbackPositionChanged",
 ]);
 
@@ -87,6 +92,8 @@ export class SunettEngine {
   private readonly unsubscribe: () => void;
   private readonly unsubscribePlayback: () => void;
   private song?: Song;
+  private timeline?: SongTimeline;
+  private barlineMs?: number;
   private renderer?: TabsRenderer;
   private detachInput?: () => void;
   private detachPlaybackInput?: () => void;
@@ -104,7 +111,7 @@ export class SunettEngine {
     const syncMotion = () => this.syncMotion();
     const subscriptions = [
       this.playback.on("playbackPositionChanged", ({ positionMs }) => {
-        this.renderer?.setCursor(positionMs);
+        this.updateCursor(positionMs);
         this.beats.update(positionMs);
       }),
       this.playback.on("playbackStarted", syncMotion),
@@ -124,6 +131,10 @@ export class SunettEngine {
    */
   async loadSong(song: Song): Promise<void> {
     const generation = ++this.loadGeneration;
+    this.detachPlaybackInput?.();
+    this.detachPlaybackInput = undefined;
+    this.timeline = undefined;
+    this.barlineMs = undefined;
     this.playback.setLoop(undefined);
     this.playback.stop();
     this.renderer?.dispose();
@@ -168,8 +179,8 @@ export class SunettEngine {
       notes: this.noteClasses.wrap(options.notes),
     });
     this.playback.setDuration(this.renderer?.getSongDurationMs() ?? 0);
-    this.renderer?.setCursor(this.playback.getPosition());
-    this.refreshBeatTimeline();
+    this.refreshTimeline();
+    this.updateCursor(this.playback.getPosition());
   }
 
   /** Redraws the current tab without recomputing the song setup. */
@@ -209,6 +220,7 @@ export class SunettEngine {
 
   /** Stops playback and resets the cursor to the start (or the loop start). */
   stop(): void {
+    this.barlineMs = undefined;
     this.playback.stop();
   }
 
@@ -218,6 +230,26 @@ export class SunettEngine {
    */
   seek(positionMs: number): void {
     this.playback.seek(positionMs);
+  }
+
+  /** Seeks to the opening barline of a zero-based measure on the rendered track. */
+  seekToMeasure(index: number, options: { barline?: boolean } = {}): void {
+    const measures = this.timeline?.measures;
+    if (!measures?.length || !Number.isInteger(index)) {
+      return;
+    }
+    const target = measures[clamp(index, 0, measures.length - 1)];
+    this.barlineMs = options.barline === false ? undefined : target.startMs;
+    this.playback.seek(target.startMs);
+  }
+
+  /** Moves one measure backward or forward, clamping at the first and last measures. */
+  stepMeasure(direction: -1 | 1): void {
+    const current =
+      this.timeline && measureAt(this.getCurrentPosition(), this.timeline);
+    if (current) {
+      this.seekToMeasure(current.index + direction);
+    }
   }
 
   /** The current transport state: `"playing" | "paused" | "stopped"`. */
@@ -597,7 +629,8 @@ export class SunettEngine {
 
   /**
    * Attaches click-to-seek to the rendered tab: a click moves the playback
-   * cursor to the clicked time, while a drag still selects. Call after `render`.
+   * cursor to the clicked time. Set `dragCursor` when selection is disabled
+   * to scrub the tab as well. Call after `render`.
    * Any previous attachment is replaced, and it is torn down on `dispose`.
    * @param options Interaction configuration (seek button, snapping).
    * @returns A function that detaches the interaction.
@@ -609,7 +642,14 @@ export class SunettEngine {
       this.detachPlaybackInput = undefined;
       return () => {};
     }
-    this.detachPlaybackInput = attachPlaybackInput(svg, this, options);
+    const detachClick = attachPlaybackInput(svg, this, options);
+    const detachDrag = options.dragCursor
+      ? attachCursorDrag(svg, this, options)
+      : undefined;
+    this.detachPlaybackInput = () => {
+      detachClick();
+      detachDrag?.();
+    };
     return this.detachPlaybackInput;
   }
 
@@ -639,14 +679,21 @@ export class SunettEngine {
     );
   }
 
-  private refreshBeatTimeline(): void {
+  private updateCursor(ms: number): void {
+    if (ms !== this.barlineMs) {
+      this.barlineMs = undefined;
+    }
+    this.renderer?.setCursor(ms, ms === this.barlineMs);
+  }
+
+  private refreshTimeline(): void {
     const track = this.song?.tracks[this.getActiveTrackIndex()];
     if (!this.song || !track) {
+      this.timeline = undefined;
       return;
     }
-    this.beats.setTimeline(
-      buildBeatTimeline(track, buildSongTimeline(this.song, track)),
-    );
+    this.timeline = buildSongTimeline(this.song, track);
+    this.beats.setTimeline(buildBeatTimeline(track, this.timeline));
     this.beats.update(this.playback.getPosition());
   }
 
