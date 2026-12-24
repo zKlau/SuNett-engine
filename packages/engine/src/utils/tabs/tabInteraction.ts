@@ -15,7 +15,6 @@ import {
 import { visibleSelections } from "../../selection/selectionVisibility";
 import { renderSelections } from "./selectionRenderer";
 import type { CursorGeometry } from "../../playback/cursorGeometry";
-import { cursorGeometryAt } from "../../playback/cursorGeometry";
 import { CursorLayer } from "./cursorLayer";
 
 export type InteractionUpdate = {
@@ -79,8 +78,8 @@ export class TabInteraction {
     this.cursorLayer.sync(input.svg, context);
   }
 
-  setCursor(ms: number | undefined): void {
-    this.cursorLayer.setCursor(ms);
+  setCursor(ms: number | undefined, barline = false): void {
+    this.cursorLayer.setCursor(ms, barline);
   }
 
   teardownCursor(): void {
@@ -133,7 +132,7 @@ export class TabInteraction {
     if (!svg || !this.context || typeof svg.getScreenCTM !== "function") {
       return undefined;
     }
-    const geometry = cursorGeometryAt(ms, this.context);
+    const geometry = this.cursorLayer.geometryAt(ms, this.context);
     const matrix = svg.getScreenCTM();
     if (!geometry || !matrix) {
       return undefined;

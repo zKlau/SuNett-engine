@@ -61,8 +61,38 @@ export function createCursorLine(
   art.setAttribute("y", "0");
 
   group.append(art);
+  if (parent.dataset.draggable === "true") {
+    addCursorHandle(group, height);
+  }
   parent.append(group);
   return group;
+}
+
+const HANDLE_WIDTH = 44;
+
+function addCursorHandle(line: SVGGElement, height: number): void {
+  const handle = createSvgElement("rect");
+  handle.setAttribute("class", "playback-cursor-handle");
+  handle.setAttribute("x", String(-HANDLE_WIDTH / 2));
+  handle.setAttribute("width", String(HANDLE_WIDTH));
+  handle.setAttribute("height", String(height));
+  handle.setAttribute("fill", "none");
+  handle.setAttribute("pointer-events", "all");
+  handle.setAttribute("cursor", "grab");
+  line.append(handle);
+}
+
+export function enableCursorHandle(overlay: SVGSVGElement): () => void {
+  const line = overlay.querySelector<SVGGElement>(".playback-cursor");
+  const height = line?.firstElementChild?.getAttribute("height");
+  overlay.dataset.draggable = "true";
+  if (line && height) {
+    addCursorHandle(line, Number(height));
+  }
+  return () => {
+    delete overlay.dataset.draggable;
+    overlay.querySelector(".playback-cursor-handle")?.remove();
+  };
 }
 
 export function positionCursorLine(

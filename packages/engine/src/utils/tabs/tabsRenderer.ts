@@ -167,14 +167,15 @@ export class TabsRenderer {
    * Moves the playback cursor to a song time, or removes it when `undefined`.
    * Repositions the overlay in place without a full re-render.
    * @param ms The song time in milliseconds, or `undefined` to hide the cursor.
+   * @param barline Align a measure start with its opening barline.
    */
-  setCursor(ms: number | undefined): void {
+  setCursor(ms: number | undefined, barline = false): void {
     this.transport.positionMs = ms ?? 0;
     if (this.currentSession instanceof ScrollSession) {
       this.currentSession.move();
       return;
     }
-    this.interaction.setCursor(ms);
+    this.interaction.setCursor(ms, barline);
   }
 
   /**

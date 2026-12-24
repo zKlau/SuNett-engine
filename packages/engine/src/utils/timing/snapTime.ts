@@ -56,7 +56,8 @@ function snapToMeasure(ms: number, timeline: SongTimeline): number {
   );
 }
 
-function measureAt(
+/** Returns the containing measure, clamping positions outside the song to the nearest end. */
+export function measureAt(
   ms: number,
   timeline: SongTimeline,
 ): MeasureTiming | undefined {

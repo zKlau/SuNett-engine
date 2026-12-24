@@ -8,6 +8,10 @@ type PlaybackInputEngine = {
 
 /** Configures the click-to-seek interaction. Every field is optional. */
 export type PlaybackInputOptions = {
+  /** Drag the marker with touch or mouse, or drag from the score with a mouse. */
+  dragCursor?: boolean;
+  /** Handle seeks in the host. Drag previews use true, release, cancellation and clicks use false. */
+  onSeek?: (positionMs: number, dragging: boolean) => void;
   /** Mouse button that seeks. Default `0` (left). */
   seekButton?: number;
   /**
@@ -48,7 +52,14 @@ export function attachPlaybackInput(
   let candidate = false;
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== seekButton) {
+    if (event.isPrimary === false) {
+      return;
+    }
+    if (
+      (options.dragCursor && event.defaultPrevented) ||
+      event.button !== seekButton
+    ) {
+      candidate = false;
       return;
     }
     originX = event.clientX;
@@ -57,7 +68,7 @@ export function attachPlaybackInput(
   };
 
   const onPointerMove = (event: PointerEvent) => {
-    if (!candidate) {
+    if (!candidate || event.isPrimary === false) {
       return;
     }
     const distance = Math.hypot(
@@ -70,13 +81,18 @@ export function attachPlaybackInput(
   };
 
   const onPointerUp = (event: PointerEvent) => {
-    if (!candidate) {
+    if (!candidate || event.isPrimary === false) {
       return;
     }
     candidate = false;
     const time = engine.timeAtPoint(event.clientX, event.clientY);
     if (time !== undefined) {
-      engine.seek(engine.snapTime(time, snap));
+      const position = engine.snapTime(time, snap);
+      if (options.onSeek) {
+        options.onSeek(position, false);
+      } else {
+        engine.seek(position);
+      }
     }
   };
 

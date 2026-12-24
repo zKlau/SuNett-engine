@@ -61,7 +61,7 @@ export function selectionAtPoint(
 function measureAtX(x: number, measures: SelectionMeasure[]): SelectionMeasure {
   const containing = measures.find(
     (measure) =>
-      x >= measure.layout.x && x <= measure.layout.x + measure.layout.width,
+      x >= measure.layout.x && x < measure.layout.x + measure.layout.width,
   );
   if (containing) {
     return containing;

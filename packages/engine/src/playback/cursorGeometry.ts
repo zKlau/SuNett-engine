@@ -22,6 +22,7 @@ type TimedMeasure = {
 export function cursorGeometryAt(
   ms: number,
   context: SelectionLayoutContext,
+  barline = false,
 ): CursorGeometry | undefined {
   let last: TimedMeasure | undefined;
 
@@ -32,7 +33,7 @@ export function cursorGeometryAt(
     }
     last = { measure, timing };
     if (ms < timing.endMs) {
-      return geometryFor(ms, last, context);
+      return geometryFor(ms, last, context, barline);
     }
   }
 
@@ -43,6 +44,7 @@ function geometryFor(
   ms: number,
   { measure, timing }: TimedMeasure,
   context: SelectionLayoutContext,
+  barline = false,
 ): CursorGeometry {
   const { layout } = measure;
   const anchors = measureAnchors(
@@ -54,7 +56,10 @@ function geometryFor(
   const clampedMs = clamp(ms, timing.startMs, timing.endMs);
 
   return {
-    x: xAtTime(anchors, clampedMs) ?? layout.x,
+    x:
+      barline && ms === timing.startMs && !layout.fragment?.part
+        ? layout.x
+        : (xAtTime(anchors, clampedMs) ?? layout.x),
     y: layout.y + context.topPadding,
     height: context.measureHeight - context.topPadding - context.bottomPadding,
     rowTop: layout.y,
