@@ -1,5 +1,11 @@
 # @zklau/sunett-engine
 
+## 1.6.0
+
+### Minor Changes
+
+- e0e1e15: Add measure navigation, barline cursor placement and optional mouse and touch dragging. Expose explicit seek events for audio players.
+
 ## 1.5.0
 
 ### Minor Changes
