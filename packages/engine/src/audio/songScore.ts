@@ -9,6 +9,7 @@ import type {
   MeasureTiming,
   SongTimeline,
 } from "../utils/timing/measureTimeline";
+import { noteStringIndex, openStringPitch } from "../utils/song/stringIndex";
 import { buildSongTimeline } from "../utils/timing/measureTimeline";
 import { voiceBeatLengths } from "../utils/timing/beatLengths";
 import { resolveTrackProgram } from "./trackInstrument";
@@ -259,7 +260,7 @@ function compileNoteEvent(params: NoteCompilationContext): void {
     return;
   }
 
-  const midi = resolveNoteMidi(track, note);
+  const midi = resolveNoteMidi(song, track, note);
   if (!Number.isFinite(midi) || midi < MIN_MIDI_NOTE || midi > MAX_MIDI_NOTE) {
     return;
   }
@@ -321,7 +322,7 @@ function compileNoteEvent(params: NoteCompilationContext): void {
       Boolean(effect?.slides?.includes("LegatoSlideTo")),
     letRing: Boolean(effect?.let_ring),
     vibrato: Boolean(effect?.vibrato || beat.effect?.vibrato),
-    stringIndex: note.string,
+    stringIndex: noteStringIndex(song, track, note.string),
   };
 
   const strokeIndex = strokeOrder.indexOf(note.string);
@@ -344,11 +345,11 @@ function compileNoteEvent(params: NoteCompilationContext): void {
   previousNotes.set(key, performance[performance.length - 1]);
 }
 
-function resolveNoteMidi(track: Track, note: Note): number {
+function resolveNoteMidi(song: Song, track: Track, note: Note): number {
   if (track.percussion_track) {
     return note.value;
   }
-  const tuning = track.strings[note.string]?.[1];
+  const tuning = openStringPitch(song, track, note.string);
   if (typeof tuning !== "number") {
     return NaN;
   }

@@ -296,3 +296,50 @@ it("is deterministic and does not mutate the source score", () => {
   expect(compileSynthScore(song)).toEqual(compileSynthScore(song));
   expect(JSON.stringify(song)).toBe(original);
 });
+
+describe("string numbering", () => {
+  const STRINGS: [number, number][] = [
+    [1, 64],
+    [2, 59],
+    [3, 55],
+    [4, 50],
+    [5, 45],
+    [6, 40],
+  ];
+
+  function openStrings(major: number, noteStrings: number[]) {
+    const { song, track, measure, note } = fixture();
+    track.strings = STRINGS;
+    song.version = { data: "", clipboard: false, number: [major, 0, 0] };
+    measure.voices[0].beats = [
+      makeBeat({
+        notes: noteStrings.map((string) => ({ ...note, string, value: 0 })),
+      }),
+    ];
+    return compileSynthScore(song).notes;
+  }
+
+  it.each([3, 4, 5])("numbers Guitar Pro %i strings from one", (major) => {
+    const notes = openStrings(major, [1, 2, 3, 4, 5, 6]);
+    expect(notes.map((n) => n.midi)).toEqual([64, 59, 55, 50, 45, 40]);
+    expect(notes.map((n) => n.stringIndex)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it.each([0, 6, 7, 8])("numbers version %i strings from zero", (major) => {
+    const notes = openStrings(major, [0, 1, 2, 3, 4, 5]);
+    expect(notes.map((n) => n.midi)).toEqual([64, 59, 55, 50, 45, 40]);
+    expect(notes.map((n) => n.stringIndex)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it("plays Guitar Pro 5 natural harmonics from the right open string", () => {
+    const { song, note } = fixture();
+    song.version = { data: "", clipboard: false, number: [5, 1, 0] };
+    note.string = 2;
+    note.value = 12;
+    note.effect = {
+      ...note.effect,
+      harmonic: { kind: "Natural" },
+    } as typeof note.effect;
+    expect(compileSynthScore(song).notes[0].midi).toBe(71);
+  });
+});
