@@ -1,5 +1,11 @@
 # @zklau/sunett-engine
 
+## 1.6.1
+
+### Patch Changes
+
+- 7c0a0ef: Play Guitar Pro 3-5 songs on the right strings.
+
 ## 1.6.0
 
 ### Minor Changes
