@@ -272,6 +272,19 @@ new SunettEngine({ selectionStore: localStore });
 
 On `loadSong`, saved selections are restored; on every change, `save` runs fire-and-forget.
 
+## Screen readers
+
+A drawing says nothing to a screen reader. `describeTab` gives the same track in English, one text per bar, with silent bars joined:
+
+```ts
+import { describeTab } from "@zklau/sunett-engine";
+
+describeTab(song, 0);
+// ["Bar 1. 4/4 time, 120 BPM. Quarter: D string fret 3. G string open.", "Bars 2 to 3. Rest."]
+```
+
+Put the texts in a visually hidden list and hide the `<svg>` with `aria-hidden="true"`. `stringName(song, track, note.string)` gives the name of one string, such as `"high E"`.
+
 ## Theming
 
 Colours are never hardcoded. Every visual property is an SVG presentation attribute pointing at a `--sunett-*` CSS variable, so your stylesheet always wins without `!important`. Pick the lowest tier that fits.

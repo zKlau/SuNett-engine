@@ -18,6 +18,8 @@ export {
   noteStringOffset,
   openStringPitch,
 } from "./utils/song/stringIndex";
+export { stringName } from "./utils/song/stringName";
+export { describeTab } from "./utils/words/describeTab";
 export { Emitter } from "./utils/events/emitter";
 export {
   buildSongTimeline,

@@ -66,6 +66,10 @@ playground/                      # separate Vite app for manual visual testing
   re-renders on resize via `ResizeObserver` and tracks per-SVG cleanup in a `WeakMap`.
   `SongHelper` (`src/utils/songHelper.ts`) is a small companion class for reading a song's
   name, tracks, and measures.
+- **Words** (`src/utils/words/`) - `describeTab(song, trackIndex)` says in English what the
+  renderer draws, for screen readers. It reuses the drawing's rules (`collectMeasureHeadings`,
+  `bendTones`, `tiedNoteValue`), so change a rule there, not in the words. A new note effect
+  needs its words in `noteEffectWords.ts`.
 - **Theming** (`src/theme/`) - appearance is driven by a small set of `--sunett-*` CSS
   variables (`src/theme/variables.ts` is the single source of truth). The renderer writes
   safe defaults as **SVG presentation attributes** (`themeVar(...)` → `var(--x, fallback)`),
