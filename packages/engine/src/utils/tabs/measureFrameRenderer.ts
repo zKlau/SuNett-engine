@@ -4,6 +4,7 @@ import type { Song } from "../../types/song";
 import type { MeasureBounds } from "../../types/UI/measureBounds";
 import type { MeasureContext } from "../../types/UI/measureContext";
 import { ThemeVariables, themeVar } from "../../theme/variables";
+import { startTempo } from "./measureHeadings";
 import { createSvgElement } from "./svg";
 import { applyLabelDefaults, applyLineDefaults } from "./svgDefaults";
 
@@ -103,7 +104,8 @@ export function renderTempo(
   bounds: MeasureBounds,
   song: Song,
 ): void {
-  if (song.hide_tempo || !Number.isFinite(song.tempo)) {
+  const startingTempo = startTempo(song);
+  if (startingTempo === undefined) {
     return;
   }
 
@@ -119,7 +121,7 @@ export function renderTempo(
     "y",
     `${bounds.y + constants.MEASURE_TOP_PADDING - constants.MEASURE_INDEX_OFFSET}`,
   );
-  tempo.textContent = `${song.tempo} BPM`;
+  tempo.textContent = `${startingTempo} BPM`;
 
   parent.append(tempo);
 }

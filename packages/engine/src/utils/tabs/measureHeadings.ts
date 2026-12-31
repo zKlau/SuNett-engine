@@ -1,6 +1,12 @@
 import type { Song } from "../../types/song";
 import type { MeasureHeading } from "../../types/UI/measureHeading";
 
+export function startTempo(song: Song): number | undefined {
+  return song.hide_tempo || !Number.isFinite(song.tempo)
+    ? undefined
+    : song.tempo;
+}
+
 export function collectMeasureHeadings(
   song: Song,
 ): ReadonlyMap<number, MeasureHeading> {

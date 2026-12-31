@@ -1,10 +1,9 @@
 import { isReleaseBend } from "../../../types/notes/effects/bend";
-import type { Measure } from "../../../types/measure";
-import type { NoteRenderContext } from "../../../types/UI/noteRenderContext";
 import type {
   NotesRenderRequest,
   PositionedNoteRender,
 } from "../../../types/UI/notesRender";
+import { tiedNoteValue } from "../../song/tiedNoteValue";
 import {
   findNextNote,
   findPreviousMeasureNote,
@@ -26,7 +25,7 @@ export function resolveNoteContinuations(
     const displayValue =
       entry.context.note.kind === "Tie"
         ? (previous?.displayValue ??
-          unmountedTieValue(request.trackMeasures, entry.context) ??
+          tiedNoteValue(request.trackMeasures, entry.context) ??
           entry.context.note.value)
         : entry.context.note.value;
     const label = noteLabel(
@@ -65,30 +64,4 @@ export function resolveNoteContinuations(
     });
     return resolved;
   }, []);
-}
-
-function unmountedTieValue(
-  measures: Measure[] | undefined,
-  { note, voiceIndex, measureIndex, beatIndex }: NoteRenderContext,
-): number | undefined {
-  if (!measures) {
-    return undefined;
-  }
-  for (let index = measureIndex; index >= 0; index--) {
-    const beats = measures[index].voices[voiceIndex]?.beats;
-    if (!beats) {
-      break;
-    }
-    const end = index === measureIndex ? beatIndex : beats.length;
-    for (let i = end - 1; i >= 0; i--) {
-      const previous = beats[i].notes.find((n) => n.string === note.string);
-      if (!previous || beats[i].status === "Rest") {
-        return undefined;
-      }
-      if (previous.kind !== "Tie") {
-        return previous.value;
-      }
-    }
-  }
-  return undefined;
 }
