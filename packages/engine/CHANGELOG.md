@@ -1,5 +1,11 @@
 # @zklau/sunett-engine
 
+## 1.7.0
+
+### Minor Changes
+
+- cf828b4: Add `describeTab(song, trackIndex)`, which describes a track bar by bar in words for screen readers, and `stringName`, which names the string a note is played on.
+
 ## 1.6.1
 
 ### Patch Changes
